@@ -1,7 +1,66 @@
 # 卧游 Woyou · 开发记录
 
-> 本文档随开发同步更新。当前版本 **v0.9.0**（2026-11-29）。
+> 本文档随开发同步更新。当前版本 **v0.9.6**（2026-11-29）。
 > 产品概述见 [README.md](README.md)，执行计划见 [plan.md](plan.md)。
+
+---
+
+## 2026-11-29 · v0.9.6 选中流域高亮
+
+- 河流数据预计算 `basinIds`：462 条河流中 461 条有对应流域（Loire 几何为空）。
+- 点击河流线后，`selected-basins` GeoJSON 源只保留所选流域，叠加高亮填充与 2.4px 边线。
+- 关闭详情、切换奇观或关闭河流图层时自动清除高亮。
+- 同步更新河流数据测试与 jsdom 交互测试；真实浏览器尼罗河验证通过。
+
+---
+
+## 2026-11-29 · v0.9.5 全球流域覆盖
+
+- 流域面从 104 个 TFDD 跨境流域替换为 292 个 HydroBASINS 3 级流域，覆盖全部陆地主要河流。
+- 修复长江、黄河、墨累、马更些等国内河流没有流域面的问题。
+- 河流数据改为首次开启图层时懒加载，避免 4.9MB 数据拖慢首屏。
+- 数据源改为 HydroSHEDS / HydroBASINS（WWF）；需署名，商业使用核对条款。
+- 坐标量化到 3 位小数，流域面约 4.3MB；462 条河流线不变。
+
+---
+
+## 2026-11-29 · v0.9.4 河流点击命中优化
+
+- 河流线视觉宽度只有 0.6–3.5px，实际点击困难；新增透明 `river-hit` 命中图层，宽 10–18px。
+- 点击优先查询命中层，再回退到实际河流线；鼠标悬停显示 pointer。
+- 真实浏览器验证：在尼罗河主河道点击可打开“尼罗河”详情卡（长度、流域、河口、国家）。
+- 这是 0.9.3 河流图层的交互修复，不改变数据与图层结构。
+
+---
+
+## 2026-11-29 · v0.9.3 河流图层
+
+- 新增左侧“河流”按钮与图层面板开关：462 条 Natural Earth 50m 河流线、104 个 5 万 km² 以上流域面（v0.9.5 已替换为 292 个 HydroBASINS 3 级流域）。
+- 河流线按 `nameZh` 标注；流域面半透明蓝色叠加，线条/流域分层渲染在奇观图层之下。
+- 点击河流线，复用右侧详情卡展示长度、流域面积、河口、流经国家、简介与网络百科图片。
+- 新增 `/static/data/rivers.json`（2.7MB）与 `tests/test_rivers.py`；分享链接支持 `?rivers=1`。
+- 数据许可：Natural Earth 公有领域；v0.9.3 的流域面来自 TFDD，v0.9.5 已替换为 HydroSHEDS / HydroBASINS。
+- pytest 增至 49 项。
+
+---
+
+## 2026-11-29 · v0.9.2 再增 21 条奇观
+
+- 新增 17 条自然奇观：马特洪峰、巨人堤、白沙漠、罗赖马山、乞力马扎罗山、撒哈拉之眼、乌布苏盆地、精致拱门、多佛白崖、巧克力山、伊克·基尔天然井、布道石、斯科加瀑布、韩松洞、大棱镜温泉、波浪谷、梦莲湖。
+- 新增 4 条人文奇观：巴黎圣母院、凡尔赛宫、科隆大教堂、蓝色清真寺。
+- 棉花堡（N08）与阿尔罕布拉宫（M21）已在原清单中，未重复添加。
+- 白沙漠使用“白沙漠”词条；伊克·基尔百科无图，改用 Wikimedia Commons 实景，并在详情卡标注图片来源。
+- 数据增至 151 条 / 150 坐标 / 82 自然 + 69 人造；数据测试与 Playwright 计数同步。
+
+---
+
+## 2026-11-29 · v0.9.1 海拔高度图层
+
+- 新增 `gibs-elevation` 源：NASA GIBS `ASTER_GDEM_Color_Shaded_Relief`，彩色高程 z0–12，无需 key。
+- 图层面板新增“海拔高度”开关与 20%–100% 透明度；独立叠加，不替代 3D 地形。
+- 地图新增 `overlay-gibs-elevation` 栅格层，复用瓦片代理与 MBTiles 缓存；开启时自动加 GIBS 署名。
+- 分享链接支持 `elevation=1`；jsdom / Playwright 覆盖开关与图层可见性。
+- 数据源总数 17→18，健康探测 9→10。
 
 ---
 
@@ -153,19 +212,19 @@
 
 ## 2. 开发环境
 
-| 项 | 值 |
-|---|---|
-| 日期 | 2026-11-10 |
-| Python | 3.12.3 |
-| 虚拟环境 | `~/repositories/woyou/proj_env` |
-| Web 框架 | FastAPI 0.162.2 / Starlette 1.10.0 |
-| ASGI | Uvicorn 0.54.0 |
-| HTTP 客户端 | httpx 0.28.1 |
-| 模板 | Jinja2 3.1.6 |
-| 配置 | pydantic-settings 2.16.2 / PyYAML 6.0.3 |
-| 测试 | pytest 9.2.0 |
-| 地图 | MapLibre GL JS 4.7.1（本地 vendored） |
-| 前端构建 | 无（原生 ES Module + 本地静态资源） |
+| 项          | 值                                      |
+| ----------- | --------------------------------------- |
+| 日期        | 2026-11-10                              |
+| Python      | 3.12.3                                  |
+| 虚拟环境    | `~/repositories/woyou/proj_env`         |
+| Web 框架    | FastAPI 0.162.2 / Starlette 1.10.0      |
+| ASGI        | Uvicorn 0.54.0                          |
+| HTTP 客户端 | httpx 0.28.1                            |
+| 模板        | Jinja2 3.1.6                            |
+| 配置        | pydantic-settings 2.16.2 / PyYAML 6.0.3 |
+| 测试        | pytest 9.2.0                            |
+| 地图        | MapLibre GL JS 4.7.1（本地 vendored）   |
+| 前端构建    | 无（原生 ES Module + 本地静态资源）     |
 
 ---
 
@@ -173,46 +232,46 @@
 
 ### 3.1 服务端
 
-| 方法 | 路径 | 说明 |
-|---|---|---|
-| GET | `/` | 主页面 |
-| GET | `/healthz` | 存活检查 |
-| GET | `/tiles/{source}/{z}/{x}/{y}` | 瓦片代理 + 缓存 |
-| GET | `/api/v1/config` | 应用配置、默认视角、数据源 |
-| GET | `/api/v1/sources` | 数据源列表 |
-| GET | `/api/v1/weather` | 当前 / 24 小时 / 7 天天气 |
-| GET | `/api/v1/radar` | RainViewer 雷达帧 |
-| GET | `/api/v1/grid` | 气温 / 风场 / 空气质量网格 |
-| GET | `/api/v1/streetview` | KartaView 街景照片 |
-| GET | `/api/v1/search` | 中文地名搜索 |
-| GET | `/api/v1/reverse` | 逆地理编码 |
-| GET | `/api/v1/place` | 地点 + 天气（可选 `include_city=0`） |
-| GET | `/api/v1/city` | 城市百科（求闻 + 百度事实，Wikidata 兜底） |
-| GET | `/api/v1/city/image` | 城市图片本地代理（host 白名单 + 缓存） |
-| GET | `/api/v1/health` | 数据源健康检查 |
-| GET | `/api/v1/stats` | 瓦片缓存统计 |
+| 方法 | 路径                          | 说明                                       |
+| ---- | ----------------------------- | ------------------------------------------ |
+| GET  | `/`                           | 主页面                                     |
+| GET  | `/healthz`                    | 存活检查                                   |
+| GET  | `/tiles/{source}/{z}/{x}/{y}` | 瓦片代理 + 缓存                            |
+| GET  | `/api/v1/config`              | 应用配置、默认视角、数据源                 |
+| GET  | `/api/v1/sources`             | 数据源列表                                 |
+| GET  | `/api/v1/weather`             | 当前 / 24 小时 / 7 天天气                  |
+| GET  | `/api/v1/radar`               | RainViewer 雷达帧                          |
+| GET  | `/api/v1/grid`                | 气温 / 风场 / 空气质量网格                 |
+| GET  | `/api/v1/streetview`          | KartaView 街景照片                         |
+| GET  | `/api/v1/search`              | 中文地名搜索                               |
+| GET  | `/api/v1/reverse`             | 逆地理编码                                 |
+| GET  | `/api/v1/place`               | 地点 + 天气（可选 `include_city=0`）       |
+| GET  | `/api/v1/city`                | 城市百科（求闻 + 百度事实，Wikidata 兜底） |
+| GET  | `/api/v1/city/image`          | 城市图片本地代理（host 白名单 + 缓存）     |
+| GET  | `/api/v1/health`              | 数据源健康检查                             |
+| GET  | `/api/v1/stats`               | 瓦片缓存统计                               |
 
 设计约束：瓦片接口只接受配置中的 `source` id，不接受任意 URL；服务只监听 `127.0.0.1`。
 
 ### 3.2 数据源
 
-| id | 内容 | 说明 |
-|---|---|---|
-| `osm` | OpenStreetMap 街道图 | 使用 `tile.openstreetmap.de` |
-| `esri-street` | Esri 全球街道图 | 补充底图 |
-| `esri-light` | Esri 浅色街道图 | 无标注，配合矢量标注使用；最大 zoom 16 |
-| `osm-hot` | OSM HOT 街道图 | 人道主义风格 |
-| `esri-imagery` | Esri 高分辨率卫星影像 | 默认底图 |
-| `esri-topo` | Esri 地形图 | 带等高线与地名 |
-| `terrain-dem` | AWS Terrarium DEM | 3D 地形 / 山体阴影，z0–15 |
-| `eox-s2cloudless-2017..2024` | Sentinel-2 年度无云影像 | 8 个年份，最大 zoom 14 |
-| OpenFreeMap | 矢量地名/道路标注 | OpenMapTiles schema，`name:zh` 优先，无需 key |
-| `gibs-clouds` | NASA GIBS MODIS 真彩云图 | 按天更新，最大 zoom 9 |
-| Open-Meteo | 天气、地理编码 | 免费、无 key |
-| RainViewer | 雷达回波 | 免费、瓦片支持 CORS |
-| BigDataCloud | 中文逆地理编码 | 免费、无 key |
-| Photon | 地理编码兜底 | OSM 数据 |
-| KartaView | 街景照片 | 免费读取 API，无需 key；覆盖稀疏，历史图片可能失效 |
+| id                           | 内容                     | 说明                                               |
+| ---------------------------- | ------------------------ | -------------------------------------------------- |
+| `osm`                        | OpenStreetMap 街道图     | 使用 `tile.openstreetmap.de`                       |
+| `esri-street`                | Esri 全球街道图          | 补充底图                                           |
+| `esri-light`                 | Esri 浅色街道图          | 无标注，配合矢量标注使用；最大 zoom 16             |
+| `osm-hot`                    | OSM HOT 街道图           | 人道主义风格                                       |
+| `esri-imagery`               | Esri 高分辨率卫星影像    | 默认底图                                           |
+| `esri-topo`                  | Esri 地形图              | 带等高线与地名                                     |
+| `terrain-dem`                | AWS Terrarium DEM        | 3D 地形 / 山体阴影，z0–15                          |
+| `eox-s2cloudless-2017..2024` | Sentinel-2 年度无云影像  | 8 个年份，最大 zoom 14                             |
+| OpenFreeMap                  | 矢量地名/道路标注        | OpenMapTiles schema，`name:zh` 优先，无需 key      |
+| `gibs-clouds`                | NASA GIBS MODIS 真彩云图 | 按天更新，最大 zoom 9                              |
+| Open-Meteo                   | 天气、地理编码           | 免费、无 key                                       |
+| RainViewer                   | 雷达回波                 | 免费、瓦片支持 CORS                                |
+| BigDataCloud                 | 中文逆地理编码           | 免费、无 key                                       |
+| Photon                       | 地理编码兜底             | OSM 数据                                           |
+| KartaView                    | 街景照片                 | 免费读取 API，无需 key；覆盖稀疏，历史图片可能失效 |
 
 **实际取舍**：`tile.openstreetmap.org` 在本机网络下连接被重置（HTTP 000），因此改用 `tile.openstreetmap.de`（同为 OSM 官方允许的瓦片服务），并新增 Esri 街道图作为备选。这是“无代理可用”约束下的真实调整，后续可在 `sources.yaml` 中替换为天地图或其他可直连源。街景同理：Mapillary 域名不可达，改用可直连的 KartaView；但 KartaView 覆盖稀疏，且部分历史照片已失效，服务端会先做可用性过滤。
 
@@ -370,33 +429,33 @@ woyou --reload             # 开发模式，改代码自动重载
 
 > 本节汇总历次验证；带 CARTO 的条目对应 v0.4.0，CARTO 已在 v0.5.1 移除。
 
-| 项 | 结果 |
-|---|---|
-| `pytest` | 48 passed（v0.9.0） |
-| `/healthz` | 200，返回版本 0.6.2 |
-| `/` | 200，模板正常渲染 |
-| `/api/v1/config` | 200，17 个数据源（含年度/内部源） |
-| `/api/v1/weather` | 200，24 小时 + 7 天完整 |
-| `/api/v1/search?q=杭州` | 200，返回“杭州 · 浙江 · 中国” |
-| `/api/v1/reverse` | 200，返回“上海市 · 中华人民共和国” |
-| `/api/v1/place` | 200，地点 + 天气（杭州约 2 秒）；`/api/v1/city` 约 0.1–0.5 秒 |
-| `/api/v1/radar` | 200，8 个历史帧 |
-| `/api/v1/grid` 温度/风/空气 | 200，12×9 矩阵 |
-| `/api/v1/streetview` | 柏林 12 张、巴黎 3 张、上海 1 张可用照片 |
-| Carto / OSM HOT 瓦片 | 200 |
-| 多源合成截图 | 影像 + Carto 标注正常，状态栏显示 `+1` |
-| 瓦片首次请求 | 200，`X-Woyou-Cache: miss` |
-| 瓦片二次请求 | 200，`X-Woyou-Cache: hit` |
-| GIBS / EOX / OSM 瓦片 | 均 200 |
-| 雷达瓦片 CORS | `Access-Control-Allow-Origin: *` |
-| `python -m woyou` | 8899 端口启动成功，`/healthz` 200 |
-| 前端冒烟（jsdom + Mock MapLibre） | 通过：5 个底图、2 个天气层、24 小时、7 天、雷达时间轴、搜索联动 |
-| 前端冒烟（环境图层） | 气温图例、风场图例与 Canvas 绘制路径通过 |
-| 街景查看器 | Edge 截图：弹窗、元数据、上一张/下一张布局正常；首图受 CDN 速度影响 |
-| Edge headless 截图 | 底图、气温、风场、空气质量、街景弹窗布局正常 |
-| 启动 + Ctrl+C | 退出码 0，stderr 为空，打印“已停止” |
-| 不可写数据目录 | 退出码 1，给出可读提示，无 traceback |
-| 浏览器失败降级 | 启动面板始终显示 URL 与手动打开提示 |
+| 项                                | 结果                                                                |
+| --------------------------------- | ------------------------------------------------------------------- |
+| `pytest`                          | 49 passed（v0.9.5）                                                 |
+| `/healthz`                        | 200，返回版本 0.6.2                                                 |
+| `/`                               | 200，模板正常渲染                                                   |
+| `/api/v1/config`                  | 200，18 个数据源（含年度/海拔/内部源）                              |
+| `/api/v1/weather`                 | 200，24 小时 + 7 天完整                                             |
+| `/api/v1/search?q=杭州`           | 200，返回“杭州 · 浙江 · 中国”                                       |
+| `/api/v1/reverse`                 | 200，返回“上海市 · 中华人民共和国”                                  |
+| `/api/v1/place`                   | 200，地点 + 天气（杭州约 2 秒）；`/api/v1/city` 约 0.1–0.5 秒       |
+| `/api/v1/radar`                   | 200，8 个历史帧                                                     |
+| `/api/v1/grid` 温度/风/空气       | 200，12×9 矩阵                                                      |
+| `/api/v1/streetview`              | 柏林 12 张、巴黎 3 张、上海 1 张可用照片                            |
+| Carto / OSM HOT 瓦片              | 200                                                                 |
+| 多源合成截图                      | 影像 + Carto 标注正常，状态栏显示 `+1`                              |
+| 瓦片首次请求                      | 200，`X-Woyou-Cache: miss`                                          |
+| 瓦片二次请求                      | 200，`X-Woyou-Cache: hit`                                           |
+| GIBS / EOX / OSM 瓦片             | 均 200                                                              |
+| 雷达瓦片 CORS                     | `Access-Control-Allow-Origin: *`                                    |
+| `python -m woyou`                 | 8899 端口启动成功，`/healthz` 200                                   |
+| 前端冒烟（jsdom + Mock MapLibre） | 通过：5 个底图、2 个天气层、24 小时、7 天、雷达时间轴、搜索联动     |
+| 前端冒烟（环境图层）              | 气温图例、风场图例与 Canvas 绘制路径通过                            |
+| 街景查看器                        | Edge 截图：弹窗、元数据、上一张/下一张布局正常；首图受 CDN 速度影响 |
+| Edge headless 截图                | 底图、气温、风场、空气质量、街景弹窗布局正常                        |
+| 启动 + Ctrl+C                     | 退出码 0，stderr 为空，打印“已停止”                                 |
+| 不可写数据目录                    | 退出码 1，给出可读提示，无 traceback                                |
+| 浏览器失败降级                    | 启动面板始终显示 URL 与手动打开提示                                 |
 
 **截图验证**：用 Windows Edge headless 对底图、气温、风场、空气质量、街景弹窗截图检查，图例、面板、Canvas 叠加和照片查看器布局均正常。尚未建立视觉基线做自动像素对比；后续可用 Playwright + Edge 补上。
 
@@ -441,18 +500,18 @@ woyou --reload             # 开发模式，改代码自动重载
 
 ## 9. 变更日志
 
-| 日期 | 版本 | 内容 |
-|---|---|---|
-| 2026-11-10 | v0.1.0 | 首个可运行版本：多源底图、瓦片缓存、中文搜索、天气卡片、雷达/云图、MSN 风格界面、基础测试 |
-| 2026-11-11 | v0.1.1 | 修复启动体验：压缩 uvicorn/httpx 日志、主线程运行以干净响应 Ctrl+C、仅尝试 GUI 浏览器、数据目录预检与可读错误 |
-| 2026-11-11 | v0.2.0 | 新增气温热力图、风场流线、空气质量图层；新增 `/api/v1/grid`；Canvas 叠加与图例 |
-| 2026-11-11 | v0.3.0 | 新增 KartaView 街景图层与照片查看器；服务端过滤失效图片；支持街景深链接 |
-| 2026-11-11 | v0.3.1 | 街景图片改走本地代理（原图→回退→缩略图），失败自动切下一张，避免 CDN 直连导致“KartaView 不可用” |
-| 2026-11-12 | v0.4.0 | 新增 Carto Voyager/Light、OSM HOT、透明标注；底图支持多源合成与叠加透明度 |
+| 日期       | 版本   | 内容                                                                                                                                |
+| ---------- | ------ | ----------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-11-10 | v0.1.0 | 首个可运行版本：多源底图、瓦片缓存、中文搜索、天气卡片、雷达/云图、MSN 风格界面、基础测试                                           |
+| 2026-11-11 | v0.1.1 | 修复启动体验：压缩 uvicorn/httpx 日志、主线程运行以干净响应 Ctrl+C、仅尝试 GUI 浏览器、数据目录预检与可读错误                       |
+| 2026-11-11 | v0.2.0 | 新增气温热力图、风场流线、空气质量图层；新增 `/api/v1/grid`；Canvas 叠加与图例                                                      |
+| 2026-11-11 | v0.3.0 | 新增 KartaView 街景图层与照片查看器；服务端过滤失效图片；支持街景深链接                                                             |
+| 2026-11-11 | v0.3.1 | 街景图片改走本地代理（原图→回退→缩略图），失败自动切下一张，避免 CDN 直连导致“KartaView 不可用”                                     |
+| 2026-11-12 | v0.4.0 | 新增 Carto Voyager/Light、OSM HOT、透明标注；底图支持多源合成与叠加透明度                                                           |
 | 2026-11-28 | v0.5.0 | 收藏与足迹、GeoJSON 导入导出、视角分享、2017–2024 年度影像时间轴、卷帘对比、缓存预算与清理、健康面板与自动降级；缓存裁剪支持 VACUUM |
-| 2026-11-28 | v0.5.1 | 修复 CARTO 瓦片要求 API Key 导致的水印；移除 CARTO 默认源，新增 Esri 浅色底图，标注改为 OpenFreeMap 矢量瓦片 |
-| 2026-11-28 | v0.6.0 | 3D 地形与山体阴影、离线区域导出、PWA、TMS/WMTS/矢量/PMTiles、距离面积测量与坐标格式、陆地/城市随机传送、全景查看器与 Mapillary |
-| 2026-11-28 | v0.6.1 | 首屏加载优化：标注/健康检查延迟、去掉初始图层重建、关闭栅格淡入、提高瓦片缓存、预连接标注域名 |
+| 2026-11-28 | v0.5.1 | 修复 CARTO 瓦片要求 API Key 导致的水印；移除 CARTO 默认源，新增 Esri 浅色底图，标注改为 OpenFreeMap 矢量瓦片                        |
+| 2026-11-28 | v0.6.0 | 3D 地形与山体阴影、离线区域导出、PWA、TMS/WMTS/矢量/PMTiles、距离面积测量与坐标格式、陆地/城市随机传送、全景查看器与 Mapillary      |
+| 2026-11-28 | v0.6.1 | 首屏加载优化：标注/健康检查延迟、去掉初始图层重建、关闭栅格淡入、提高瓦片缓存、预连接标注域名                                       |
 
 ---
 

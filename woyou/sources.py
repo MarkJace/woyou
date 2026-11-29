@@ -203,6 +203,22 @@ DEFAULT_SOURCES: list[dict[str, Any]] = [
         "description": "Terrarium 编码高程，用于 3D 地形与山体阴影",
     },
     {
+        "id": "gibs-elevation",
+        "name": "海拔高度",
+        "url": (
+            "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/"
+            "ASTER_GDEM_Color_Shaded_Relief/default/"
+            "GoogleMapsCompatible_Level12/{z}/{y}/{x}.jpg"
+        ),
+        "category": "overlay",
+        "max_zoom": 12,
+        "opacity": 0.65,
+        "attribution": "NASA GIBS / ASTER GDEM",
+        "icon": "terrain",
+        "description": "全球彩色高程与山体阴影，按颜色查看海拔分布",
+        "exportable": False,
+    },
+    {
         "id": "gibs-clouds",
         "name": "卫星云图",
         "url": (

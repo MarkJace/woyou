@@ -144,6 +144,14 @@
       <button
         type="button"
         class="layer-tool"
+        id="wonders-btn"
+        aria-label="世界奇观图层：显示或隐藏奇观标记"
+        aria-pressed="true"
+        data-tooltip="世界奇观 · 显示/隐藏 151 条奇观标记"
+      ></button>
+      <button
+        type="button"
+        class="layer-tool"
         id="weather-inspect-btn"
         aria-label="地点信息：点击地图或搜索城市查看地点、天气与城市百科"
         aria-pressed="false"
@@ -156,6 +164,14 @@
         aria-label="离线区域导出"
         aria-pressed="false"
         data-tooltip="离线导出 · 把当前区域打包成 MBTiles"
+      ></button>
+      <button
+        type="button"
+        class="layer-tool"
+        id="river-btn"
+        aria-label="河流图层：显示主要河流与流域"
+        aria-pressed="false"
+        data-tooltip="河流 · 主要河流、流域与详情"
       ></button>
       <button
         type="button"
@@ -275,6 +291,36 @@
           </div>
           <p class="hint">
             DEM 来自 AWS Terrain Tiles（z0–15）；国内网络不可达时可在 sources.yaml 替换。
+          </p>
+        </section>
+
+        <section class="layer-section" id="elevation-section">
+          <h3>海拔高度 <span>ASTER GDEM</span></h3>
+          <label class="mini-check"
+            ><input type="checkbox" id="elevation-toggle" /><span>显示海拔着色</span></label
+          >
+          <div class="opacity-control">
+            <label for="elevation-opacity"
+              >透明度 <span id="elevation-opacity-value">65%</span></label
+            >
+            <input type="range" id="elevation-opacity" min="20" max="100" value="65" />
+          </div>
+          <div class="elevation-legend">
+            <div class="elevation-bar"></div>
+            <div class="elevation-ticks">
+              <span>0</span><span>1000</span><span>2000</span><span>4000</span><span>6000 m</span>
+            </div>
+          </div>
+          <p class="hint">NASA GIBS ASTER GDEM 彩色高程，经本地代理与缓存；z0–12。</p>
+        </section>
+
+        <section class="layer-section" id="rivers-section">
+          <h3>河流 <span>Natural Earth</span></h3>
+          <label class="mini-check"
+            ><input type="checkbox" id="rivers-toggle" /><span>显示河流与流域</span></label
+          >
+          <p class="hint">
+            462 条主要河流线、292 个 HydroBASINS 3 级流域面；点击河流线查看长度、流域、河口与简介。
           </p>
         </section>
 

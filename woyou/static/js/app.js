@@ -76,11 +76,18 @@ const state = {
   recordVisits: store.get("recordVisits", true),
   terrain: store.get("terrain", false),
   hillshade: store.get("hillshade", false),
+  elevation: store.get("elevation", false),
+  elevationOpacity: store.get("elevationOpacity", 0.65),
   terrainExag: store.get("terrainExag", 1.3),
   coordFormat: store.get("coordFormat", "dd"),
   randomMode: store.get("randomMode", "land"),
   wonders: [],
   wondersVisible: store.get("wonders", true),
+  rivers: store.get("rivers", false),
+  riverDetails: {},
+  riversVisible: false,
+  riversLoaded: false,
+  riversLoading: null,
   wonderId: null,
   wonderRequestId: 0,
   measure: null,
@@ -204,6 +211,8 @@ async function init() {
     ["labels-btn", "labels"],
     ["weather-inspect-btn", "weather"],
     ["terrain-btn", "terrain"],
+    ["wonders-btn", "wonders"],
+    ["river-btn", "river"],
     ["measure-btn", "measure"],
     ["export-btn", "export"],
     ["bookmarks-btn", "bookmarks"],
@@ -278,6 +287,7 @@ async function init() {
   );
 
   initMap(view);
+  initRivers();
   initWonders();
   if (state.composite && state.baseExtras.size) applyComposite();
   state.overlays = new WeatherOverlays(state.map.map, {
@@ -318,6 +328,7 @@ function initMap(view) {
       openStreetview(id);
     },
     onWonderClick: (props) => openWonderById(props.id),
+    onRiverClick: (props) => openRiver(props),
   });
   state.map.ready.then(() => {
     updateStatus();
@@ -400,6 +411,8 @@ function initExtras() {
 
   initCompareUI();
   initTerrain();
+  initElevationUI();
+  initRiversUI();
   initExportUI();
   bindShare();
   bindTileHealth();
@@ -463,6 +476,147 @@ function initTerrain() {
     if (state.hillshade) await setHillshade(true);
     syncTerrainUI();
   });
+}
+
+async function initRivers() {
+  if (state.rivers) await ensureRivers();
+}
+
+async function ensureRivers() {
+  if (state.riversLoaded) return true;
+  if (!state.riversLoading) {
+    state.riversLoading = (async () => {
+      const data = await getJSON("/static/data/rivers.json");
+      state.riverDetails = data.details || {};
+      await state.map.loadRivers(data);
+      state.riversLoaded = true;
+      state.map.setRiversVisible(state.rivers);
+      return true;
+    })()
+      .catch((error) => {
+        console.error(error);
+        return false;
+      })
+      .finally(() => {
+        state.riversLoading = null;
+      });
+  }
+  return state.riversLoading;
+}
+
+function initRiversUI() {
+  const button = $("river-btn");
+  const toggle = $("rivers-toggle");
+  if (!button || !toggle) return;
+  toggle.checked = state.rivers;
+  button.addEventListener("click", () => {
+    void setRivers(!state.rivers);
+  });
+  toggle.addEventListener("change", () => {
+    void setRivers(toggle.checked);
+  });
+  state.map.ready.then(() => {
+    state.map.setRiversVisible(state.rivers);
+  });
+}
+
+async function setRivers(enabled) {
+  if (enabled) {
+    const loaded = await ensureRivers();
+    if (!loaded) {
+      toast("河流数据加载失败，请稍后重试");
+      enabled = false;
+    }
+  }
+  state.rivers = enabled;
+  store.set("rivers", enabled);
+  $("rivers-toggle").checked = enabled;
+  state.map.setRiversVisible(enabled);
+  if (!enabled) state.map.clearSelectedBasins();
+  $("river-btn").classList.toggle("active", enabled);
+  updateAttribution();
+  syncUrl();
+}
+
+function openRiver(props) {
+  const detail = props.detailKey ? state.riverDetails[props.detailKey] : null;
+  const facts = detail
+    ? [
+        ["长度", `${detail.lengthKm} km`],
+        ["流域面积", `${Number(detail.basinKm2).toLocaleString("zh-CN")} km²`],
+        ["河口", detail.mouth],
+        ["流经国家", detail.countries],
+      ]
+    : [
+        ["类型", "主要河流"],
+        ["河段", props.nameEn || props.name || "—"],
+      ];
+  const basinIds = String(props.basinIds || "")
+    .split(",")
+    .map((id) => id.trim())
+    .filter(Boolean);
+  openWonder({
+    id: `river-${props.name}`,
+    name: props.nameZh || props.name || "河流",
+    nameEn: detail?.nameEn || props.nameEn || "",
+    category: "natural",
+    categoryLabel: "河流",
+    groupLabel: "水系",
+    type: "河流",
+    location: detail?.countries || "",
+    description:
+      detail?.description || `${props.name || "这条河流"} 是 Natural Earth 收录的主要河流。`,
+    facts,
+    subtitle: detail ? `${detail.lengthKm} km · ${detail.mouth}` : "全球主要河流",
+    kicker: "世界河流",
+    badge: "河流",
+    mark: "≈",
+    sourceText: "数据：Natural Earth 河流 / HydroBASINS 流域",
+    imageQuery: detail?.imageQuery || props.nameEn || props.name || "",
+  });
+  state.map.setSelectedBasins(basinIds);
+}
+
+function initElevationUI() {
+  const toggle = $("elevation-toggle");
+  const opacity = $("elevation-opacity");
+  const value = $("elevation-opacity-value");
+  if (!toggle || !opacity || !value) return;
+  toggle.checked = state.elevation;
+  opacity.value = String(Math.round(state.elevationOpacity * 100));
+  value.textContent = `${Math.round(state.elevationOpacity * 100)}%`;
+
+  toggle.addEventListener("change", () => {
+    void setElevation(toggle.checked);
+  });
+  opacity.addEventListener("input", () => {
+    state.elevationOpacity = Number(opacity.value) / 100;
+    store.set("elevationOpacity", state.elevationOpacity);
+    value.textContent = `${Math.round(state.elevationOpacity * 100)}%`;
+    if (state.elevation) {
+      void state.map.setElevationOpacity(state.elevationOpacity);
+    }
+  });
+
+  state.map.ready.then(() => {
+    if (state.elevation) void setElevation(true);
+  });
+}
+
+async function setElevation(enabled) {
+  const ok = await state.map.setElevation(enabled, state.elevationOpacity);
+  if (!ok) {
+    toast("当前没有可用的海拔高程数据源");
+    state.elevation = false;
+    store.set("elevation", false);
+    $("elevation-toggle").checked = false;
+    return;
+  }
+  state.elevation = enabled;
+  store.set("elevation", enabled);
+  $("elevation-toggle").checked = enabled;
+  updateAttribution();
+  syncUrl();
 }
 
 async function setTerrain(enabled) {
@@ -777,6 +931,8 @@ function syncUrl() {
   } else {
     url.searchParams.delete("compare");
   }
+  if (state.rivers) url.searchParams.set("rivers", "1");
+  else url.searchParams.delete("rivers");
   const layers = activeLayers();
   if (layers.length) url.searchParams.set("layer", layers.join(","));
   else url.searchParams.delete("layer");
@@ -786,6 +942,8 @@ function syncUrl() {
   else url.searchParams.delete("terrain");
   if (state.hillshade) url.searchParams.set("hillshade", "1");
   else url.searchParams.delete("hillshade");
+  if (state.elevation) url.searchParams.set("elevation", "1");
+  else url.searchParams.delete("elevation");
   history.replaceState(null, "", url);
 }
 
@@ -874,6 +1032,16 @@ function glyph(icon) {
 }
 
 function applyDeepLink() {
+  if (new URLSearchParams(window.location.search).get("rivers") === "1") {
+    state.rivers = true;
+    $("rivers-toggle").checked = true;
+    void setRivers(true);
+  }
+  if (new URLSearchParams(window.location.search).get("elevation") === "1") {
+    state.elevation = true;
+    $("elevation-toggle").checked = true;
+    void setElevation(true);
+  }
   const raw = new URLSearchParams(window.location.search).get("layer");
   if (!raw) return;
   for (const name of raw
@@ -1098,6 +1266,8 @@ function hideWeather() {
 function syncToolbar() {
   $("labels-btn").classList.toggle("active", state.labels);
   $("weather-inspect-btn").classList.toggle("active", state.weatherInspect);
+  $("river-btn").classList.toggle("active", state.rivers);
+  $("wonders-btn").classList.toggle("active", state.wondersVisible);
   $$(".layer-tool").forEach((button) => {
     button.setAttribute("aria-pressed", String(button.classList.contains("active")));
   });
@@ -1119,6 +1289,9 @@ function toolIcon(id) {
     bookmarks:
       '<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1L3.2 9.5l6.1-.9Z"/>',
     terrain: '<path d="m3 20 6-11 4 7 3-5 5 9Z"/><path d="M14 9h.01"/>',
+    river:
+      '<path d="M3 7c3 0 3 2 6 2s3-2 6-2 3 2 6 2M3 13c3 0 3 2 6 2s3-2 6-2 3 2 6 2M3 19c3 0 3 2 6 2s3-2 6-2 3 2 6 2"/>',
+    wonders: '<path d="M12 3 3 12l9 9 9-9Z"/><path d="M12 7v10"/>',
     measure: '<path d="m4 17 13-13 3 3L7 20H4Z"/><path d="m13 8 3 3M9 12l2 2"/>',
     export:
       '<path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>',
@@ -1378,6 +1551,15 @@ function updateAttribution() {
   const labelCredit = "© OpenMapTiles © OpenStreetMap contributors";
   if (state.labels && !embeddedBase && !parts.includes(labelCredit)) {
     parts.push(labelCredit);
+  }
+  if (state.elevation) {
+    const elevation = state.sources.find((source) => source.id === "gibs-elevation");
+    if (elevation?.attribution && !parts.includes(elevation.attribution)) {
+      parts.push(elevation.attribution);
+    }
+  }
+  if (state.rivers) {
+    parts.push("Natural Earth rivers · HydroBASINS");
   }
   for (const id of state.weatherActive) {
     if (id === "radar") {
@@ -1879,13 +2061,21 @@ function wonderGeoJSON(items) {
   };
 }
 
+function setWondersVisible(enabled) {
+  state.wondersVisible = enabled;
+  store.set("wonders", enabled);
+  state.map.setWondersVisible(enabled);
+  $("wonders-toggle").checked = enabled;
+  $("wonders-btn").classList.toggle("active", enabled);
+  syncToolbar();
+}
+
 async function initWonders() {
   try {
     const data = await getJSON("/static/data/wonders.json");
     state.wonders = Array.isArray(data.items) ? data.items : [];
     await state.map.loadWonders(wonderGeoJSON(state.wonders));
-    state.map.setWondersVisible(state.wondersVisible);
-    $("wonders-toggle").checked = state.wondersVisible;
+    setWondersVisible(state.wondersVisible);
     $("wonders-count").textContent = `${data.mapped ?? state.wonders.length} 个点`;
   } catch (error) {
     console.error(error);
@@ -1900,25 +2090,25 @@ function openWonderById(id) {
 
 function openWonder(wonder) {
   hideWeather();
+  state.map.clearSelectedBasins();
   const requestId = ++state.wonderRequestId;
   state.wonderId = wonder.id;
   const panel = $("wonder-panel");
   panel.classList.remove("hidden", "natural", "manmade");
   panel.classList.add(wonder.category);
-  $("wonder-badge").textContent = wonder.categoryLabel;
-  $("wonder-kicker").textContent = `${wonder.categoryLabel} · 世界奇观`;
+  $("wonder-badge").textContent = wonder.badge || wonder.categoryLabel;
+  $("wonder-kicker").textContent = wonder.kicker || `${wonder.categoryLabel} · 世界奇观`;
   $("wonder-title").textContent = wonder.name;
-  $("wonder-sub").textContent = [wonder.nameEn, wonder.type, wonder.location]
-    .filter(Boolean)
-    .join(" · ");
+  $("wonder-sub").textContent =
+    wonder.subtitle || [wonder.nameEn, wonder.type, wonder.location].filter(Boolean).join(" · ");
   $("wonder-desc").textContent = wonder.description || "暂无简介。";
-  $("wonder-mark").textContent = wonder.category === "natural" ? "▲" : "◆";
-  $("wonder-source").textContent = "数据：世界奇观清单 2026-11-29";
+  $("wonder-mark").textContent = wonder.mark || (wonder.category === "natural" ? "▲" : "◆");
+  $("wonder-source").textContent = wonder.sourceText || "数据：世界奇观清单 2026-11-29";
   $("wonder-image-link").hidden = true;
 
   const facts = $("wonder-facts");
   facts.replaceChildren();
-  const entries = [
+  const entries = wonder.facts || [
     ["类别", wonder.categoryLabel],
     ["细分", wonder.groupLabel],
     ["类型", wonder.type],
@@ -1946,6 +2136,26 @@ function openWonder(wonder) {
   fallback.hidden = false;
   imageLink.hidden = true;
 
+  if (wonder.imageUrl) {
+    image.onload = () => {
+      image.hidden = false;
+      fallback.hidden = true;
+      if (wonder.imagePage) {
+        imageLink.href = wonder.imagePage;
+        imageLink.hidden = false;
+      }
+      $("wonder-source").textContent =
+        `${wonder.sourceText || "数据：世界奇观清单"} · 图片：Wikimedia Commons`;
+    };
+    image.onerror = () => {
+      image.hidden = true;
+      fallback.hidden = false;
+      imageLink.hidden = true;
+    };
+    image.src = cityImageSrc(wonder.imageUrl);
+    return;
+  }
+
   const params = new URLSearchParams({
     name: wonder.imageQuery || wonder.name,
     lat: Number(wonder.lat).toFixed(4),
@@ -1970,7 +2180,8 @@ function openWonder(wonder) {
           imageLink.href = source.page;
           imageLink.hidden = false;
         }
-        $("wonder-source").textContent = `数据：世界奇观清单 · 图片：${media.source || "网络百科"}`;
+        $("wonder-source").textContent =
+          `${wonder.sourceText || "数据：世界奇观清单"} · 图片：${media.source || "网络百科"}`;
       };
       image.onerror = () => {
         index += 1;
@@ -1990,6 +2201,7 @@ function openWonder(wonder) {
 }
 
 function hideWonder() {
+  state.map.clearSelectedBasins();
   ++state.wonderRequestId;
   state.wonderId = null;
   const panel = $("wonder-panel");
@@ -2711,9 +2923,10 @@ function bindMapUI() {
   health.style.cursor = "pointer";
 
   $("wonders-toggle").addEventListener("change", (event) => {
-    state.wondersVisible = event.target.checked;
-    store.set("wonders", state.wondersVisible);
-    state.map.setWondersVisible(state.wondersVisible);
+    setWondersVisible(event.target.checked);
+  });
+  $("wonders-btn").addEventListener("click", () => {
+    setWondersVisible(!state.wondersVisible);
   });
   $("wonder-close").addEventListener("click", hideWonder);
 }

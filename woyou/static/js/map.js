@@ -17,12 +17,24 @@ const LABEL_LAYER_IDS = [
 ];
 const LABEL_TEXT = ["coalesce", ["get", "name:zh"], ["get", "name:latin"], ["get", "name"]];
 const WONDER_LAYER_IDS = ["wonders-clusters", "wonders-points"];
+const RIVER_LAYER_IDS = [
+  "river-basins-fill",
+  "river-basins-outline",
+  "river-selected-fill",
+  "river-selected-outline",
+  "river-lines",
+  "river-hit",
+  "river-labels",
+];
 
 export class WoyouMap {
   constructor(container, options) {
     this.sources = options.sources || [];
     this.baseSources = this.sources.filter((s) => s.category === "base");
     this.weatherSources = this.sources.filter((s) => s.category === "weather");
+    this.overlaySources = this.sources.filter((s) => s.category === "overlay");
+    this.elevationId = null;
+    this.elevationEnabled = false;
     this.labels = true;
     this.terrainId = null;
     this._baseTiles = new Map();
@@ -39,8 +51,13 @@ export class WoyouMap {
     this.onMouseMove = options.onMouseMove;
     this.onStreetviewClick = options.onStreetviewClick;
     this.onWonderClick = options.onWonderClick;
+    this.onRiverClick = options.onRiverClick;
     this.wondersVisible = true;
+    this.riversVisible = false;
     this._svBound = false;
+    this._riverBound = false;
+    this.selectedBasinIds = [];
+    this.riverBasinFeatures = [];
 
     const style = this._buildStyle();
     this.map = new maplibregl.Map({
@@ -97,6 +114,20 @@ export class WoyouMap {
             } else if (props.id) {
               this.onWonderClick?.(props);
             }
+            return;
+          }
+        }
+      } catch {
+        /* 样式尚未就绪时忽略拾取失败 */
+      }
+      try {
+        const riverHitLayers = ["river-hit", "river-lines"].filter((id) => this.map.getLayer(id));
+        if (riverHitLayers.length) {
+          const features = this.map.queryRenderedFeatures(event.point, {
+            layers: riverHitLayers,
+          });
+          if (features[0]) {
+            this.onRiverClick?.(features[0].properties || {});
             return;
           }
         }
@@ -169,6 +200,27 @@ export class WoyouMap {
         source: id,
         paint: {
           "raster-opacity": source.opacity ?? 0.55,
+          "raster-fade-duration": 0,
+        },
+        layout: { visibility: "none" },
+      });
+    }
+    for (const source of this.overlaySources) {
+      const id = `overlay-${source.id}`;
+      if (!this.elevationId) this.elevationId = id;
+      style.sources[id] = {
+        type: "raster",
+        tiles: [`/tiles/${source.id}/{z}/{x}/{y}`],
+        tileSize: source.tile_size || 256,
+        maxzoom: source.max_zoom || 12,
+        attribution: source.attribution || "",
+      };
+      style.layers.push({
+        id,
+        type: "raster",
+        source: id,
+        paint: {
+          "raster-opacity": source.opacity ?? 0.65,
           "raster-fade-duration": 0,
         },
         layout: { visibility: "none" },
@@ -600,6 +652,162 @@ export class WoyouMap {
     if (this.terrainEnabled) {
       this.map.setTerrain({ source: this.terrainId, exaggeration: value });
     }
+  }
+
+  async loadRivers(data) {
+    await this.ready;
+    this.riverBasinFeatures = data.basins.features || [];
+    if (this.map.getSource("river-basins")) {
+      this.map.getSource("river-basins").setData(data.basins);
+      this.map.getSource("rivers").setData(data.rivers);
+      this.setSelectedBasins(this.selectedBasinIds);
+      this.setRiversVisible(this.riversVisible);
+      return;
+    }
+    this.map.addSource("river-basins", { type: "geojson", data: data.basins });
+    const beforeWonder = this.map.getLayer("wonders-clusters") ? "wonders-clusters" : undefined;
+    this.map.addLayer(
+      {
+        id: "river-basins-fill",
+        type: "fill",
+        source: "river-basins",
+        paint: { "fill-color": "#2f80ed", "fill-opacity": 0.1 },
+      },
+      beforeWonder
+    );
+    this.map.addLayer(
+      {
+        id: "river-basins-outline",
+        type: "line",
+        source: "river-basins",
+        paint: { "line-color": "#5b9bd5", "line-width": 0.8, "line-opacity": 0.65 },
+      },
+      beforeWonder
+    );
+    this.map.addSource("selected-basins", {
+      type: "geojson",
+      data: { type: "FeatureCollection", features: [] },
+    });
+    this.map.addLayer(
+      {
+        id: "river-selected-fill",
+        type: "fill",
+        source: "selected-basins",
+        paint: { "fill-color": "#1d4ed8", "fill-opacity": 0.3 },
+      },
+      beforeWonder
+    );
+    this.map.addLayer(
+      {
+        id: "river-selected-outline",
+        type: "line",
+        source: "selected-basins",
+        paint: { "line-color": "#1d4ed8", "line-width": 2.4, "line-opacity": 0.95 },
+      },
+      beforeWonder
+    );
+    this.map.addSource("rivers", { type: "geojson", data: data.rivers });
+    this.map.addLayer(
+      {
+        id: "river-lines",
+        type: "line",
+        source: "rivers",
+        layout: { "line-cap": "round", "line-join": "round" },
+        paint: {
+          "line-color": "#2f80ed",
+          "line-width": ["interpolate", ["linear"], ["zoom"], 2, 0.6, 6, 2.2, 10, 3.5],
+          "line-opacity": 0.9,
+        },
+      },
+      beforeWonder
+    );
+    this.map.addLayer(
+      {
+        id: "river-hit",
+        type: "line",
+        source: "rivers",
+        layout: { "line-cap": "round", "line-join": "round" },
+        paint: {
+          "line-color": "#2f80ed",
+          "line-width": ["interpolate", ["linear"], ["zoom"], 2, 10, 6, 14, 10, 18],
+          "line-opacity": 0.001,
+        },
+      },
+      beforeWonder
+    );
+    if (!this._riverBound) {
+      this.map.on("mouseenter", "river-hit", () => {
+        this.map.getCanvas().style.cursor = "pointer";
+      });
+      this.map.on("mouseleave", "river-hit", () => {
+        this.map.getCanvas().style.cursor = "";
+      });
+      this._riverBound = true;
+    }
+    this.map.addLayer(
+      {
+        id: "river-labels",
+        type: "symbol",
+        source: "rivers",
+        minzoom: 3,
+        layout: {
+          "text-field": ["coalesce", ["get", "nameZh"], ["get", "name"]],
+          "text-font": ["Noto Sans Italic"],
+          "text-size": ["interpolate", ["linear"], ["zoom"], 3, 9, 8, 12],
+          "text-max-angle": 30,
+          "symbol-placement": "line",
+          "text-padding": 2,
+        },
+        paint: {
+          "text-color": "#1d4ed8",
+          "text-halo-color": "rgba(255,255,255,0.9)",
+          "text-halo-width": 1.1,
+        },
+      },
+      beforeWonder
+    );
+    this.setRiversVisible(this.riversVisible);
+  }
+
+  setSelectedBasins(ids) {
+    this.selectedBasinIds = [...new Set((ids || []).map(String))];
+    const source = this.map.getSource("selected-basins");
+    if (!source) return;
+    const wanted = new Set(this.selectedBasinIds);
+    const features = this.riverBasinFeatures.filter((feature) =>
+      wanted.has(String(feature.properties?.basinId))
+    );
+    source.setData({ type: "FeatureCollection", features });
+  }
+
+  clearSelectedBasins() {
+    this.setSelectedBasins([]);
+  }
+
+  setRiversVisible(visible) {
+    this.riversVisible = visible;
+    if (!visible) this.clearSelectedBasins();
+    if (!this.map.getLayer("river-lines")) return;
+    const value = visible ? "visible" : "none";
+    for (const id of RIVER_LAYER_IDS) {
+      if (this.map.getLayer(id)) this.map.setLayoutProperty(id, "visibility", value);
+    }
+  }
+
+  async setElevation(visible, opacity = 0.65) {
+    await this.ready;
+    if (!this.elevationId || !this.map.getLayer(this.elevationId)) return false;
+    this.map.setLayoutProperty(this.elevationId, "visibility", visible ? "visible" : "none");
+    this.map.setPaintProperty(this.elevationId, "raster-opacity", opacity);
+    this.elevationEnabled = visible;
+    return true;
+  }
+
+  async setElevationOpacity(opacity) {
+    await this.ready;
+    if (!this.elevationId || !this.map.getLayer(this.elevationId)) return false;
+    this.map.setPaintProperty(this.elevationId, "raster-opacity", opacity);
+    return true;
   }
 
   async setWeatherVisible(id, visible) {

@@ -120,6 +120,12 @@ class MockMap {
   setWondersVisible(visible) {
     this.wondersVisible = visible;
   }
+  loadRivers(data) {
+    this.rivers = data;
+  }
+  setRiversVisible(visible) {
+    this.riversVisible = visible;
+  }
   remove() {
     this.removed = true;
   }
@@ -169,6 +175,66 @@ const place = {
 const cityInfo = place.city;
 place.city = null;
 place.city_name = "上海";
+const riverData = {
+  riverCount: 1,
+  basinCount: 1,
+  details: {
+    Amazonas: {
+      nameZh: "亚马孙河",
+      nameEn: "Amazonas",
+      lengthKm: "6400",
+      basinKm2: "7050000",
+      mouth: "大西洋",
+      countries: "巴西、秘鲁",
+      description: "世界流量最大的河流。",
+      imageQuery: "Amazonas",
+    },
+  },
+  rivers: {
+    type: "FeatureCollection",
+    features: [
+      {
+        type: "Feature",
+        geometry: {
+          type: "LineString",
+          coordinates: [
+            [-60, 0],
+            [-50, 0],
+          ],
+        },
+        properties: {
+          kind: "river",
+          name: "Amazonas",
+          nameEn: "Amazonas",
+          nameZh: "亚马孙河",
+          detailKey: "Amazonas",
+          basinIds: "amazon",
+        },
+      },
+    ],
+  },
+  basins: {
+    type: "FeatureCollection",
+    features: [
+      {
+        type: "Feature",
+        geometry: {
+          type: "Polygon",
+          coordinates: [
+            [
+              [-65, -5],
+              [-45, -5],
+              [-45, 5],
+              [-65, 5],
+              [-65, -5],
+            ],
+          ],
+        },
+        properties: { kind: "basin", name: "Amazon", nameZh: "亚马孙河流域", basinId: "amazon" },
+      },
+    ],
+  },
+};
 const wonders = {
   count: 2,
   mapped: 2,
@@ -277,6 +343,7 @@ win.fetch = async (url) => {
       error: null,
       bytes: 0,
     };
+  else if (url.includes("/static/data/rivers.json")) data = riverData;
   else if (url.includes("/static/data/wonders.json")) data = wonders;
   else if (url.includes("/place?")) data = place;
   else if (url.includes("/city?")) data = { city: cityInfo, city_name: "上海" };
@@ -307,7 +374,7 @@ async function load(filename) {
   let code = fs.readFileSync(filename, "utf8");
   if (filename.endsWith("/app.js"))
     code +=
-      "\nglobalThis.testHooks={state,handleMapClick,selectSearchResult,handleMoveEnd,setUnits,formatCoords,openWonder,openWonderById};";
+      "\nglobalThis.testHooks={state,handleMapClick,selectSearchResult,handleMoveEnd,setUnits,formatCoords,openWonder,openWonderById,openRiver};";
   const mod = new vm.SourceTextModule(code, { context, identifier: filename });
   modules.set(filename, mod);
   await mod.link((specifier, parent) =>
@@ -335,6 +402,13 @@ const hidden = () => win.document.getElementById("weather-card").classList.conta
   assert.ok(hidden(), "card starts hidden");
   assert.equal(state.wonders.length, 2);
   assert.equal(state.map.map.getSource("wonders").data.features.length, 2);
+  const wondersButton = win.document.getElementById("wonders-btn");
+  assert.ok(wondersButton.classList.contains("active"));
+  await click("#wonders-btn");
+  assert.equal(state.wondersVisible, false);
+  assert.equal(win.document.getElementById("wonders-toggle").checked, false);
+  await click("#wonders-btn");
+  assert.equal(state.wondersVisible, true);
   assert.ok(win.document.getElementById("wonders-toggle").checked);
   await click("#wonders-toggle");
   assert.equal(state.wondersVisible, false);
@@ -467,6 +541,56 @@ const hidden = () => win.document.getElementById("weather-card").classList.conta
   pending.forEach((resolve) => resolve());
   await flush();
   assert.ok(hidden());
+
+  // ---- 海拔高度图层 ----
+  const elevationToggle = win.document.getElementById("elevation-toggle");
+  assert.equal(elevationToggle.checked, false);
+  await click("#elevation-toggle");
+  assert.equal(state.elevation, true);
+  assert.equal(state.map.map.getLayoutProperty("overlay-gibs-elevation", "visibility"), "visible");
+  const elevationOpacity = win.document.getElementById("elevation-opacity");
+  elevationOpacity.value = "80";
+  elevationOpacity.dispatchEvent(new win.Event("input", { bubbles: true }));
+  await flush();
+  assert.equal(state.elevationOpacity, 0.8);
+  await click("#elevation-toggle");
+  assert.equal(state.elevation, false);
+  assert.equal(state.map.map.getLayoutProperty("overlay-gibs-elevation", "visibility"), "none");
+
+  // ---- 河流图层 ----
+  assert.equal(state.rivers, false);
+  await click("#river-btn");
+  await wait(30);
+  assert.equal(state.rivers, true);
+  assert.equal(state.map.riversVisible, true);
+  assert.ok(state.map.map.getLayer("river-hit"));
+  assert.equal(win.document.getElementById("rivers-toggle").checked, true);
+  const { openRiver } = win.testHooks;
+  openRiver({
+    name: "Amazonas",
+    nameEn: "Amazonas",
+    nameZh: "亚马孙河",
+    detailKey: "Amazonas",
+    basinIds: "amazon",
+  });
+  await wait(30);
+  assert.equal(state.map.selectedBasinIds.join(","), "amazon");
+  assert.equal(
+    state.map.map.getSource("selected-basins").data.features[0].properties.basinId,
+    "amazon"
+  );
+  assert.equal(win.document.getElementById("wonder-title").textContent, "亚马孙河");
+  assert.equal(win.document.getElementById("wonder-badge").textContent, "河流");
+  assert.ok(
+    [...win.document.querySelectorAll("#wonder-facts .wonder-fact")].some((el) =>
+      el.textContent.includes("6400 km")
+    )
+  );
+  await click("#wonder-close");
+  assert.equal(state.map.selectedBasinIds.length, 0);
+  await click("#river-btn");
+  assert.equal(state.rivers, false);
+  assert.equal(win.document.getElementById("rivers-toggle").checked, false);
 
   // ---- 分享链接 ----
   let copied = "";

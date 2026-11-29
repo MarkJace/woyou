@@ -4,7 +4,7 @@
 >
 > 一个本地运行、无需代理的个人地理探索台。
 
-**v0.9.0** · Python 3.11+ · MIT · 单用户 / 只监听 `127.0.0.1`
+**v0.9.6** · Python 3.11+ · MIT · 单用户 / 只监听 `127.0.0.1`
 
 ---
 
@@ -21,9 +21,11 @@
 
 当前版本已经可以：
 
-- 在 17 个注册源之间切换：6 个常规底图、8 个 Sentinel-2 年度影像、GIBS 云图、AWS DEM、1 个内部无标识底图；
+- 在 18 个注册源之间切换：6 个常规底图、8 个 Sentinel-2 年度影像、GIBS 云图、AWS DEM、GIBS 海拔、1 个内部无标识底图；
 - 用 OpenFreeMap 矢量瓦片显示中文地名，标注延迟到底图之后再加载；
 - 打开 3D 地形与山体阴影，调整夸张系数；
+- 打开独立的海拔高度图层，用彩色高程查看全球海拔分布；
+- 打开河流图层，查看 462 条主要河流线、292 个流域面和河流详情；
 - 查看天气、24 小时与 7 天预报，叠加雷达/云图、气温热力图、风场与空气质量；
 - 查看 KartaView 街景，Mapillary 作为可选后端，全景照片可自由环视；
 - 收藏视角、记录足迹、导入导出 GeoJSON、复制当前视角链接；
@@ -44,7 +46,7 @@
 
 躺着看画，神游万里。后来「卧游」成了中国山水画里的一个母题——不出门，也能游遍天下。
 
-英文名 **Woyou**，*Armchair atlas — explore the world from your desk.*
+英文名 **Woyou**，_Armchair atlas — explore the world from your desk._
 
 ---
 
@@ -78,12 +80,20 @@
 
 标注会等底图瓦片基本加载完再出现，避免大体积 PBF 和中文字体分片抢占首屏连接。
 
+### 河流图层
+
+- 左侧工具栏“河流”按钮，或图层面板“河流”开关，独立开启/关闭；
+- 462 条 Natural Earth 50m 河流线，按名称标注；292 个 HydroBASINS 3 级流域面以半透明蓝色叠加，覆盖全部陆地主要河流；
+- 低缩放看流域范围，放大后看河道形状与河流名称；
+- 点击河流线，右侧显示长度、流域面积、河口、流经国家与简介；所选河流对应的流域面会加深高亮；图片按河流名从求闻/百度加载，经本地代理；
+- 分享链接支持 `?rivers=1`；署名自动加入 `Natural Earth rivers · HydroBASINS`。
+
 ### 世界奇观图层
 
-- 内置 130 条世界奇观数据（65 自然 + 65 人造），其中 129 条有坐标并绘制在地图上；国际空间站位于近地轨道，无固定地表坐标，不绘制；
+- 内置 151 条世界奇观数据（82 自然 + 69 人造），其中 150 条有坐标并绘制在地图上；国际空间站位于近地轨道，无固定地表坐标，不绘制；
 - 按细分类型使用 8 种颜色：山地、水域、地质地貌、生态岛屿、极地冰川、宗教建筑、古迹城市、工程；低缩放自动聚合，放大后显示单点；
-- 图层面板“世界奇观”开关可整体隐藏/显示，带 8 组图例；
-- 新增张掖丹霞、九寨沟、黄龙、可可西里、云冈石窟、龙门石窟、丽江古城、平遥古城、苏州园林、杭州西湖等 30 条中国及世界奇观；
+- 左侧工具栏“世界奇观”按钮或图层面板开关可整体隐藏/显示，带 8 组图例；
+- 新增张掖丹霞、九寨沟、黄龙、可可西里、云冈石窟、丽江古城等 30 条，以及马特洪峰、巨人堤、白沙漠、罗赖马山、乞力马扎罗山、撒哈拉之眼、乌布苏盆地、精致拱门、多佛白崖、巧克力山、伊克·基尔天然井、巴黎圣母院、凡尔赛宫、科隆大教堂等 21 条；
 - 点击标记，右侧弹出奇观详情卡：图片、类别、类型、地点、坐标和一段简介；
 - 数据来自本机 `wonder-atlas` 清单（2026-11-29）；奇观图片按名称从求闻百科/百度百科加载，经本地 `/api/v1/city/image` 代理，失败显示类别占位。
 
@@ -111,6 +121,14 @@
 - 底图面板可分别开关“3D 地形”“山体阴影”，用滑块调整 1.0–3.0 倍夸张系数；
 - 高程来自 AWS Terrain Tiles 的 Terrarium DEM（z0–15，无 key），经本地瓦片代理与缓存；
 - 开启后可以右键拖动旋转、调整俯仰；状态会写入分享链接 `?terrain=1&hillshade=1`。
+
+### 海拔高度
+
+- 图层面板“海拔高度”开关，叠加 NASA GIBS **ASTER GDEM Color Shaded Relief** 彩色高程；
+- 颜色从低海拔蓝绿、黄褐到高山灰白，图例标出 0 / 1000 / 2000 / 4000 / 6000 m；
+- 支持 20%–100% 透明度，可与 3D 地形、山体阴影、影像底图叠加；
+- 数据经本地瓦片代理与缓存，z0–12，无需 key；
+- 开启后分享链接会带 `?elevation=1`，署名自动加入 NASA GIBS / ASTER GDEM。
 
 ### 测量与坐标
 
@@ -174,7 +192,7 @@
 ### 界面与快捷键
 
 - 全屏地图 + 顶部搜索/随机/单位/主题/设置；
-- 左上角纵向图标栏：底图、标识、地点天气、地形、测量、离线、收藏、气温/风场、空气质量、雷达、云图、街景；
+- 左上角纵向图标栏：底图、标识、世界奇观、地点天气、离线、测量、河流、地形、收藏、气温/风场、空气质量、雷达、云图、街景；
 - 右侧/底部按需出现天气卡片、收藏面板、健康面板、导出面板、测量面板；
 - 快捷键：`/` 搜索、`R` 随机传送、`Esc` 关闭浮层；街景内 `←` / `→` 翻页。
 
@@ -246,26 +264,29 @@ WOYOU_PYTHON=proj_env/bin/python npm run test:e2e
 
 ## 数据源与许可
 
-| 数据源 | 用途 | 许可 / 备注 |
-|---|---|---|
-| OpenStreetMap | 街道底图 | ODbL，需署名；遵守 tile usage policy |
-| Esri World Imagery / Street / Light / Topo | 影像、街道、地形 | Esri 条款；个人非商业、署名；默认禁止批量导出 |
-| EOX Sentinel-2 cloudless | 年度无云影像 | CC 授权，需署名；确认对应年份条款 |
-| NASA GIBS | 每日真彩云图 | 免费开放，NASA 署名 |
-| AWS Terrain Tiles | 3D 地形 / 山体阴影 | Mapzen Terrarium，开放数据；需直连 S3 |
-| OpenFreeMap / OpenMapTiles | 矢量地名与道路标注 | 免费、无 key；© OpenMapTiles © OpenStreetMap |
-| Open-Meteo | 天气、地理编码 | 免费、无 key；天气数据 CC BY 4.0 |
-| Open-Meteo Air Quality | 空气质量 | 免费、无 key；CAMS 数据 |
-| BigDataCloud | 中文逆地理编码 | 免费客户端接口，无需 key |
-| Photon | 地理编码兜底 | OSM 数据，遵守使用政策 |
-| RainViewer | 雷达回波 | 免费公共 API，瓦片支持 CORS |
-| KartaView | 街景照片 | 免费读取 API，无需 key；覆盖稀疏 |
-| Mapillary（可选） | 街景照片 | 需 access token；全景可环视 |
-| 求闻百科 | 城市摘要、图片 | CC BY-SA；官方 MediaWiki API；链接回条目 |
-| 百度百科 | 人口/面积/行政区等事实补充 | 内容版权百度；公开接口，可能限流或变更 |
-| Wikidata / Commons | 兜底事实与图片 | CC0 / 各图片许可；链接回 Commons |
-| Natural Earth | 陆地/城市随机数据 | 公有领域；110m 简化数据 |
-| 世界奇观清单 | 130 条奇观坐标与简介 | 本机 wonder-atlas 数据 + 编辑增补；2026-11-29 |
+| 数据源                                     | 用途                       | 许可 / 备注                                   |
+| ------------------------------------------ | -------------------------- | --------------------------------------------- |
+| OpenStreetMap                              | 街道底图                   | ODbL，需署名；遵守 tile usage policy          |
+| Esri World Imagery / Street / Light / Topo | 影像、街道、地形           | Esri 条款；个人非商业、署名；默认禁止批量导出 |
+| EOX Sentinel-2 cloudless                   | 年度无云影像               | CC 授权，需署名；确认对应年份条款             |
+| NASA GIBS                                  | 每日真彩云图               | 免费开放，NASA 署名                           |
+| AWS Terrain Tiles                          | 3D 地形 / 山体阴影         | Mapzen Terrarium，开放数据；需直连 S3         |
+| NASA GIBS ASTER GDEM                       | 海拔彩色高程               | 公开数据，需署名；经本地代理缓存              |
+| Natural Earth 50m rivers                   | 462 条主要河流线           | 公有领域；需署名                              |
+| HydroBASINS level 3（HydroSHEDS / WWF）    | 292 个全球 3 级流域面      | 需署名；商业使用请核对 HydroSHEDS 条款        |
+| OpenFreeMap / OpenMapTiles                 | 矢量地名与道路标注         | 免费、无 key；© OpenMapTiles © OpenStreetMap  |
+| Open-Meteo                                 | 天气、地理编码             | 免费、无 key；天气数据 CC BY 4.0              |
+| Open-Meteo Air Quality                     | 空气质量                   | 免费、无 key；CAMS 数据                       |
+| BigDataCloud                               | 中文逆地理编码             | 免费客户端接口，无需 key                      |
+| Photon                                     | 地理编码兜底               | OSM 数据，遵守使用政策                        |
+| RainViewer                                 | 雷达回波                   | 免费公共 API，瓦片支持 CORS                   |
+| KartaView                                  | 街景照片                   | 免费读取 API，无需 key；覆盖稀疏              |
+| Mapillary（可选）                          | 街景照片                   | 需 access token；全景可环视                   |
+| 求闻百科                                   | 城市摘要、图片             | CC BY-SA；官方 MediaWiki API；链接回条目      |
+| 百度百科                                   | 人口/面积/行政区等事实补充 | 内容版权百度；公开接口，可能限流或变更        |
+| Wikidata / Commons                         | 兜底事实与图片             | CC0 / 各图片许可；链接回 Commons              |
+| Natural Earth                              | 陆地/城市随机数据          | 公有领域；110m 简化数据                       |
+| 世界奇观清单                               | 151 条奇观坐标与简介       | 本机 wonder-atlas 数据 + 编辑增补；2026-11-29 |
 
 > **CARTO** 自 2026 年起要求所有栅格瓦片携带 API Key，未配置时返回 “API KEY REQUIRED” 占位图，因此默认源已移除。若你有 key，可在 `sources.yaml` 加回，并在 URL 后追加 `?api_key=你的key`。
 
@@ -281,20 +302,20 @@ WOYOU_PYTHON=proj_env/bin/python npm run test:e2e
 
 常用字段：
 
-| 字段 | 说明 |
-|---|---|
-| `id` / `name` | 唯一标识、显示名 |
-| `type` | `raster` / `raster-dem` / `vector` / `pmtiles` |
-| `protocol` | `xyz` / `tms` / `wmts` |
-| `url` | XYZ 模板；WMTS 的 KVP 基地址；支持 `{s}` |
-| `subdomains` | `{s}` 子域列表 |
-| `wmts` | `layer/style/tilematrixset/format/params` |
-| `path` | PMTiles 本地路径（相对 `data/` 或绝对） |
-| `layers` | 矢量瓦片/PMTiles 的 MapLibre style 片段 |
-| `encoding` | DEM 编码（当前 `terrarium`） |
-| `cache` | 是否允许落盘 |
-| `exportable` | 是否允许离线批量导出 |
-| `group` | `annual` 表示年度时间轴图层 |
+| 字段          | 说明                                           |
+| ------------- | ---------------------------------------------- |
+| `id` / `name` | 唯一标识、显示名                               |
+| `type`        | `raster` / `raster-dem` / `vector` / `pmtiles` |
+| `protocol`    | `xyz` / `tms` / `wmts`                         |
+| `url`         | XYZ 模板；WMTS 的 KVP 基地址；支持 `{s}`       |
+| `subdomains`  | `{s}` 子域列表                                 |
+| `wmts`        | `layer/style/tilematrixset/format/params`      |
+| `path`        | PMTiles 本地路径（相对 `data/` 或绝对）        |
+| `layers`      | 矢量瓦片/PMTiles 的 MapLibre style 片段        |
+| `encoding`    | DEM 编码（当前 `terrarium`）                   |
+| `cache`       | 是否允许落盘                                   |
+| `exportable`  | 是否允许离线批量导出                           |
+| `group`       | `annual` 表示年度时间轴图层                    |
 
 ```yaml
 # TMS
@@ -366,21 +387,21 @@ FastAPI（Python 3.11+）
        瓦片缓存 / 离线导出包
 ```
 
-| 层 | 选型 |
-|---|---|
-| Web 框架 | FastAPI + Uvicorn |
-| 页面 | Jinja2 + 原生 ES Module（无 Node 构建） |
-| 地图 | MapLibre GL JS 4.7.1（本地 vendored） |
-| 标注 | OpenFreeMap 矢量瓦片（OpenMapTiles schema） |
-| 地形 | MapLibre terrain + AWS Terrarium DEM |
-| 街景全景 | Pannellum 2.5.6（本地 vendored） |
-| 叠加绘制 | Canvas 2D（热力图、风场粒子） |
-| HTTP | httpx（连接池、超时、重试） |
-| 缓存 | MBTiles（SQLite，WAL，全局预算） |
-| 数据库 | sqlite3 标准库 |
-| 配置 | pydantic-settings + PyYAML |
-| 测试 | pytest + MockTransport + jsdom + Playwright |
-| CI | GitHub Actions（Python/Node 矩阵、ruff、打包、浏览器） |
+| 层       | 选型                                                   |
+| -------- | ------------------------------------------------------ |
+| Web 框架 | FastAPI + Uvicorn                                      |
+| 页面     | Jinja2 + 原生 ES Module（无 Node 构建）                |
+| 地图     | MapLibre GL JS 4.7.1（本地 vendored）                  |
+| 标注     | OpenFreeMap 矢量瓦片（OpenMapTiles schema）            |
+| 地形     | MapLibre terrain + AWS Terrarium DEM                   |
+| 街景全景 | Pannellum 2.5.6（本地 vendored）                       |
+| 叠加绘制 | Canvas 2D（热力图、风场粒子）                          |
+| HTTP     | httpx（连接池、超时、重试）                            |
+| 缓存     | MBTiles（SQLite，WAL，全局预算）                       |
+| 数据库   | sqlite3 标准库                                         |
+| 配置     | pydantic-settings + PyYAML                             |
+| 测试     | pytest + MockTransport + jsdom + Playwright            |
+| CI       | GitHub Actions（Python/Node 矩阵、ruff、打包、浏览器） |
 
 **瓦片请求**：只接受配置里的 source id，不接受任意 URL；命中 MBTiles 直接返回，未命中按协议拼 URL 请求上游，校验后写入缓存；失败返回 502 并记录健康状态。
 
@@ -409,7 +430,7 @@ woyou/
     css/style.css
     js/app.js map.js overlays.js bookmarks.js compare.js
        imagery.js health.js measure.js
-    data/                # Natural Earth 陆地/城市 + wonders.json
+    data/                # Natural Earth 陆地/城市 + wonders.json + rivers.json
     vendor/              # maplibre / pannellum
     sw.js manifest.webmanifest icon-*.png
   templates/index.html
@@ -429,7 +450,7 @@ data/                    # 运行时生成，gitignore
 
 ## 开发、测试与发布
 
-- 后端：**48 个 pytest 用例**，覆盖 provider 解析、缓存裁剪、sources 合并、代理错误码、导出、PWA、打包一致性；
+- 后端：**49 个 pytest 用例**，覆盖 provider 解析、缓存裁剪、sources 合并、代理错误码、导出、PWA、打包一致性；
 - 前端：jsdom 交互回归覆盖图层、天气、收藏、时间轴、对比、测量、地形、导出、随机传送；
 - 真浏览器：Playwright 冒烟，含“地图未就绪时点击随机按钮”的回归；
 - 代码规范：`ruff check .`、ESLint、Prettier；
@@ -452,7 +473,7 @@ make build      # python -m build
 - 冷瓦片上游约 **0.8–8 s**，取决于源；OSM 在当前网络明显慢于 Esri；
 - 浏览器对同一 origin 只有 6 条连接，首屏瓦片数量会直接决定体感；
 - 矢量标注低缩放 PBF 约 776 KB，中文字体分片 190–210 KB，因此标注延迟加载；
-- 启动健康检查会探测 9 个源，已延后到底图瓦片稳定后执行。
+- 启动健康检查会探测 10 个源，已延后到底图瓦片稳定后执行。
 
 已知边界：
 
@@ -463,7 +484,8 @@ make build      # python -m build
 - PMTiles 只支持 v3；矢量 PMTiles 必须提供 `layers`；
 - AWS DEM 在部分网络不可达，可在 `sources.yaml` 替换；
 - 城市百科通常 0.1–0.5 秒（求闻 + 百度）；两者失败时 Wikidata 兜底约 2–4 秒，之后走 15 分钟缓存；摘要失败时只有短描述与事实；
-- 世界奇观为 129 个代表坐标，不是精确边界/入口；国际空间站无固定坐标未绘制；
+- 世界奇观为 150 个代表坐标，不是精确边界/入口；国际空间站无固定坐标未绘制；
+- 河流线为 50m 全球概化数据，不是航道/边界；流域面为 HydroBASINS 3 级简化数据，仅作全球概览；
 - 奇观图片依赖网络百科，失败时显示类别占位；
 - 没有 3D 建筑、STAC 时序、Kiwix 离线百科；这些在 backlog 中，不承诺时间；
 - 离线导出默认禁止 Esri/OSM，且上限 4000 张；

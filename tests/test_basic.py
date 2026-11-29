@@ -54,7 +54,14 @@ def test_app_shell(tmp_path) -> None:
 
         config = client.get("/api/v1/config").json()
         ids = {source["id"] for source in config["sources"]}
-        assert {"osm", "esri-light", "esri-imagery", "esri-street", "gibs-clouds"} <= ids
+        assert {
+            "osm",
+            "esri-light",
+            "esri-imagery",
+            "esri-street",
+            "gibs-clouds",
+            "gibs-elevation",
+        } <= ids
 
         assert client.get("/tiles/unknown/0/0/0").status_code == 404
         assert client.get("/api/v1/weather?lat=91&lon=0").status_code == 422

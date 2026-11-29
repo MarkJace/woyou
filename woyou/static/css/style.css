@@ -962,6 +962,34 @@ button {
   }
 }
 
+.elevation-legend {
+  margin-top: 8px;
+}
+.elevation-bar {
+  height: 9px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: linear-gradient(
+    90deg,
+    #1f6f8b 0%,
+    #2f9e73 18%,
+    #9fbf6a 34%,
+    #d9c36a 48%,
+    #c98a4b 64%,
+    #9b5a3c 78%,
+    #b9b3ad 90%,
+    #ffffff 100%
+  );
+}
+.elevation-ticks {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 8.5px;
+}
+
 /* ---------- weather card ---------- */
 .weather-card {
   position: absolute;
@@ -2592,5 +2620,41 @@ body.measuring .floating-legend {
 @media (max-width: 380px) {
   .random-select {
     display: none;
+  }
+}
+
+@media (max-height: 820px) {
+  .layer-toolbar {
+    gap: 4px;
+    padding: 5px;
+  }
+  .layer-tool,
+  .layer-toolbar .layer-item {
+    width: 38px;
+    height: 38px;
+  }
+}
+
+@media (max-height: 700px) {
+  .layer-toolbar {
+    gap: 3px;
+    padding: 4px;
+  }
+  .layer-tool,
+  .layer-toolbar .layer-item {
+    width: 34px;
+    height: 34px;
+  }
+}
+
+@media (max-height: 620px) {
+  .layer-toolbar {
+    gap: 2px;
+    padding: 3px;
+  }
+  .layer-tool,
+  .layer-toolbar .layer-item {
+    width: 30px;
+    height: 30px;
   }
 }
