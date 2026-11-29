@@ -8,6 +8,8 @@ from pathlib import Path
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from . import __version__
+
 PACKAGE_DIR = Path(__file__).resolve().parent
 PROJECT_ROOT = PACKAGE_DIR.parent
 
@@ -38,8 +40,11 @@ class Settings(BaseSettings):
     default_zoom: float = 3.2
 
     cache_max_mb: int = 5120
+    export_max_tiles: int = 4000
     request_timeout: float = 12.0
-    user_agent: str = "Woyou/0.1 (personal geography tool)"
+    user_agent: str = f"Woyou/{__version__} (personal geography tool)"
+
+    mapillary_token: str | None = None
 
     open_browser: bool = True
     debug: bool = False

@@ -131,18 +131,18 @@ export class WeatherOverlays {
     if (this.kind === "temperature") {
       const data = this.data.temperature;
       const unit = this.units === "imperial" ? "°F" : "°C";
-      const convert = (value) =>
-        this.units === "imperial" ? (value * 9) / 5 + 32 : value;
+      const convert = (value) => (this.units === "imperial" ? (value * 9) / 5 + 32 : value);
       const range = data
         ? `当前 ${Math.round(convert(data.min ?? 0))}–${Math.round(convert(data.max ?? 0))} ${unit}`
         : "正在加载…";
       return {
-        title: "气温",
+        title: "气温与风场",
         subtitle: range,
+        note: this.data.wind
+          ? `10 米风场 · 最大 ${this.units === "imperial" ? (this.data.wind.max * 2.237).toFixed(1) + " mph" : this.data.wind.max + " m/s"}`
+          : "10 米风场 · 正在加载流线…",
         gradient: gradientCss(TEMP_STOPS, -30, 50),
-        labels: [-30, -10, 10, 30, 50].map(
-          (value) => `${Math.round(convert(value))}°`
-        ),
+        labels: [-30, -10, 10, 30, 50].map((value) => `${Math.round(convert(value))}°`),
       };
     }
     if (this.kind === "air") {

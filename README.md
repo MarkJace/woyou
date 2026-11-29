@@ -2,25 +2,37 @@
 
 > 不出户，游天下。
 >
-> 一个跑在浏览器里的个人地理探索台。
+> 一个本地运行、无需代理的个人地理探索台。
+
+**v0.6.4** · Python 3.11+ · MIT · 单用户 / 只监听 `127.0.0.1`
 
 ---
 
 ## 这是什么
 
-**卧游**是一个本地运行的个人地理探索工具。它把全球的卫星影像、街道地图、天气、雷达和地点信息，聚合到一个浏览器界面里，让你在不依赖网络代理的情况下看世界。
+**卧游**把全球的卫星影像、街道地图、地形、天气、雷达、街景和地点信息，收进一个在浏览器里打开的个人界面。
 
-它不是一个地图服务：不面向公众提供访问，不需要账号，不上传你的数据。它是一个装在自己电脑上、一条命令启动、浏览器自动打开的工具。
+它不是一个地图服务：
 
-当前版本 **v0.4.0**，已经可以：
+- 不面向公众提供访问，不部署公网；
+- 不需要账号，不上传你的收藏或足迹；
+- 一条命令启动，浏览器打开 `127.0.0.1`；
+- 默认数据源尽量选择**当前网络可直连、无需 key** 的服务。
 
-- 切换 10 个底图 / 影像 / 云图源，支持多源街道底图合成；
-- 搜索中文地名，点击地图查看该地点天气；
-- 查看当前天气、未来 24 小时与 7 天预报；
-- 叠加雷达回波并播放时间轴；
-- 叠加气温热力图、风场流线与空气质量图层；
-- 查看 KartaView 街景照片（无需 key）；
-- 把浏览过的瓦片缓存到本地。
+当前版本已经可以：
+
+- 在 17 个注册源之间切换：6 个常规底图、8 个 Sentinel-2 年度影像、GIBS 云图、AWS DEM、1 个内部无标识底图；
+- 用 OpenFreeMap 矢量瓦片显示中文地名，标注延迟到底图之后再加载；
+- 打开 3D 地形与山体阴影，调整夸张系数；
+- 查看天气、24 小时与 7 天预报，叠加雷达/云图、气温热力图、风场与空气质量；
+- 查看 KartaView 街景，Mapillary 作为可选后端，全景照片可自由环视；
+- 收藏视角、记录足迹、导入导出 GeoJSON、复制当前视角链接；
+- 在 2017–2024 年度无云影像之间拖动时间轴，左右卷帘对比两套底图；
+- 测量距离/面积，切换十进制、度分秒、度分坐标格式；
+- 用按钮或 `R` 键随机传送，可选仅陆地、城市或任意位置；
+- 把当前视野导出为 MBTiles zip，把应用安装为 PWA；
+- 用 `sources.yaml` 接入 TMS、WMTS、`{s}` 子域、矢量瓦片和本地 PMTiles；
+- 查看/清理本地缓存，设置总预算，检查数据源健康并自动降级。
 
 ---
 
@@ -36,19 +48,114 @@
 
 ---
 
-## 为什么做它
+## 能做什么
 
-- **访问被中断**：Google Earth / Google Maps 在国内需要代理，探索的节奏总被网络打断。
-- **数据很分散**：Sentinel、Landsat、OSM、NASA GIBS、天气与雷达，散在几十个站点，分辨率、时间、覆盖各不相同。
-- **现成工具不顺手**：QGIS 太重，单一数据源网站太专，在线服务又把数据放在别人服务器上。
+### 地图与影像
 
-卧游想做的，是把这些源收进一个本地界面：**一个搜索框、一层层影像、一条时间轴、一张天气卡片。**
+- **OpenStreetMap** 街道图（`tile.openstreetmap.de`）
+- **Esri World Street / Light Gray** 街道图
+- **OSM HOT** 人道主义风格街道图
+- **Esri World Imagery** 卫星影像（默认底图）
+- **Esri World Topo** 地形图
+- **EOX Sentinel-2 年度无云影像 2017–2024**
+- **NASA GIBS MODIS** 每日真彩云图
+
+**多源合成**：勾选“多源合成”后，底图从单选变为多选，第一张为主底图，其余按“叠加透明度”混合。
+
+**卷帘对比**：左侧当前底图与右侧另选底图并排显示，拖动中间分隔线比较。
+
+### 地图标识
+
+左上角的“地图标识”按钮控制城市与道路标注，状态保存在本机浏览器。
+
+标注使用 **OpenFreeMap 矢量瓦片**（OpenMapTiles schema），优先读取 `name:zh`，因此中文地名不需要额外字体或 key。卫星影像、年度影像和浅色街道图上会自动叠加；OSM / Esri Street / OSM HOT / Esri 地形图本身带文字，不再重复叠加。
+
+关闭标识时：
+
+- OSM、Esri Street、OSM HOT 切换到无标注的 Esri 浅色底图；
+- Esri 地形图切换到 Terrain Base；
+- 影像、年度影像只隐藏标注层。
+
+标注会等底图瓦片基本加载完再出现，避免大体积 PBF 和中文字体分片抢占首屏连接。
+
+### 3D 地形与山体阴影
+
+- 左侧“地形”按钮一键开启 3D 起伏与山体阴影，再点关闭并回正视角；
+- 底图面板可分别开关“3D 地形”“山体阴影”，用滑块调整 1.0–3.0 倍夸张系数；
+- 高程来自 AWS Terrain Tiles 的 Terrarium DEM（z0–15，无 key），经本地瓦片代理与缓存；
+- 开启后可以右键拖动旋转、调整俯仰；状态会写入分享链接 `?terrain=1&hillshade=1`。
+
+### 测量与坐标
+
+- 左侧尺子按钮打开测量面板，支持“距离”和“面积”；
+- 点击地图加点，实时显示累计距离、球面面积与周长；支持撤销、清空，Esc 退出；
+- 设置里可切换十进制、度分秒、度分三种坐标格式，状态栏与测量点同步。
+
+### 天气、雷达与环境图层
+
+- Open-Meteo：当前温度/体感/湿度/风/降水/云量/气压，24 小时逐小时，7 天预报；
+- °C / °F，km/h / mph，mm / inch 联动；
+- RainViewer 雷达回波，支持播放、暂停、拖动时间轴；
+- NASA GIBS 卫星云图；
+- 气温热力图 + 风场流线 + 空气质量（CAMS US AQI / PM2.5），按当前视野 12×9 网格采样；
+- 网格服务端/前端各缓存 5 分钟，拖动地图不会疯狂请求。
+
+### 街景
+
+- 默认 KartaView，无需 key；可选 Mapillary（需要 token）；
+- 打开左侧“街景”开关或顶部相机按钮，放大到街道级别（z ≥ 13）；
+- 当前 500 米内可用照片显示为蓝点，点击打开查看器；
+- 查看器支持上一张/下一张，键盘 `←` / `→` 翻页，`Esc` 关闭；
+- 全景照片使用 Pannellum 做等距圆柱投影查看，可拖动环视；
+- 只保留最近 12 张且图片实际可访问的记录。
+
+### 收藏、足迹与分享
+
+- 顶栏星标打开“收藏与足迹”侧栏；
+- “收藏当前视角”保存坐标、缩放、标题、备注，可编辑、删除、跳转；
+- 地图停稳 2 秒后自动记录足迹，同一位置 5 分钟内只保留一条；
+- 收藏可导出/导入 GeoJSON；
+- 顶栏分享按钮把 `lat/lon/zoom/base/layer/compare/terrain` 写进链接并复制；
+- 地址栏在移动地图后自动同步，刷新或分享都能复原视角。
+
+### 离线导出与 PWA
+
+- 左侧下载按钮打开“离线导出”，范围取当前视野，可选缩放级别与数据源；
+- 服务端按 XYZ/TMS/WMTS 规则抓取瓦片，写入标准 MBTiles，再打包为 zip（含 README 与署名）；
+- 默认上限 4000 张瓦片，超出会提示缩小范围；导出在后台执行，面板显示进度；
+- 只有许可清晰的源默认允许导出（EOX、NASA GIBS、AWS DEM）；Esri/OSM 因条款限制默认禁止，可在 `sources.yaml` 显式设置 `exportable: true` 自行承担合规责任；
+- 应用是 PWA：首次访问后缓存页面、脚本和本地数据，断网仍能打开界面；Service Worker 不缓存 `/api` 与 `/tiles`；
+- 用浏览器“安装应用”即可把卧游放到桌面。
+
+### 随机探索
+
+- 顶栏骰子按钮：点击随机跳转；
+- 悬停显示说明与快捷键 `R`；
+- 按钮右侧下拉：**仅陆地 / 城市 / 任意**；
+- “仅陆地”使用内置 Natural Earth 陆地多边形，不会掉海里；“城市”从 243 个城市点随机选；“任意”完全随机；
+- 下拉与设置面板里的“随机传送”双向同步，状态保存在本机。
+
+### 缓存与健康
+
+- 设置面板按源列出缓存占用，可单源清空、清空全部、修改总预算、打开数据目录；
+- 总预算默认 5120 MB；单源上限为总预算的 1/4，运行期每 200 次写入检查一次全局占用；
+- 超限按最久未访问优先裁剪，并执行 `VACUUM` + WAL checkpoint 回收磁盘；
+- 按日期命名的瓦片缓存自动清理 3 天前文件；
+- 状态栏“源可用”打开健康面板，查看延迟与错误；
+- 当前底图不可用，或同一底图 1 分钟内连续 3 次瓦片失败时，自动复检并切换备用底图。
+
+### 界面与快捷键
+
+- 全屏地图 + 顶部搜索/随机/单位/主题/设置；
+- 左上角纵向图标栏：底图、标识、地点天气、地形、测量、离线、收藏、气温/风场、空气质量、雷达、云图、街景；
+- 右侧/底部按需出现天气卡片、收藏面板、健康面板、导出面板、测量面板；
+- 快捷键：`/` 搜索、`R` 随机传送、`Esc` 关闭浮层；街景内 `←` / `→` 翻页。
 
 ---
 
 ## 快速开始
 
-项目目录下已经准备好虚拟环境 `proj_env`（Python 3.12）：
+仓库里如果已经有准备好的虚拟环境 `proj_env`（Python 3.12）：
 
 ```bash
 cd ~/repositories/woyou
@@ -57,20 +164,16 @@ pip install -e .
 woyou
 ```
 
-终端会显示一个简洁的启动面板，并尝试打开系统浏览器。若没有自动打开，按住 Ctrl 点击面板里的地址，或复制到浏览器即可。
-
-如果只想复现依赖、不安装项目本身：
+没有现成环境时：
 
 ```bash
-pip install -r requirements.txt
-python -m woyou
+python -m venv .venv
+source .venv/bin/activate
+pip install -e .
+woyou
 ```
 
-不安装也可以直接运行：
-
-```bash
-proj_env/bin/python -m woyou
-```
+终端会显示启动面板并尝试打开系统浏览器。若没有自动打开，复制面板里的地址到浏览器。
 
 常用参数：
 
@@ -78,90 +181,39 @@ proj_env/bin/python -m woyou
 woyou --port 8766          # 起始端口，被占用会自动顺延
 woyou --no-browser         # 不自动打开浏览器
 woyou --data-dir ./data    # 缓存与数据库目录
-woyou --reload             # 开发模式
+woyou --reload             # 开发模式，改代码自动重载
 ```
 
-数据默认写入项目下的 `data/`：`tiles/*.mbtiles` 是瓦片缓存，`woyou.db` 保存设置与搜索缓存。
+数据默认写入项目下的 `data/`：`tiles/*.mbtiles` 是瓦片缓存，`woyou.db` 保存设置、搜索缓存、收藏、足迹与源健康。该目录已被 `.gitignore` 忽略。
 
----
+### 可选：Mapillary 街景
 
-## 现在能做什么
+```bash
+export WOYOU_MAPILLARY_TOKEN=你的token
+woyou
+```
 
-### 地图
+设置里会出现“Mapillary”来源。token 只在服务端使用，不写入前端或 localStorage。
 
-- **OpenStreetMap** 街道图（`tile.openstreetmap.de`）
-- **Esri World Street Map** 全球街道图
-- **Carto Voyager / Carto Light** 两种 OSM 风格街道图
-- **OSM HOT** 人道主义风格街道图
-- **Carto 透明标注层** 可叠加在影像或其他街道图上
-- **Esri World Imagery** 高分辨率卫星影像（默认）
-- **Esri World Topo Map** 地形图
-- **EOX Sentinel-2 cloudless 2024** 年度无云影像
-- **NASA GIBS MODIS** 每日真彩云图
+### 可选：本地离线包
 
-**多源合成**：勾选“多源合成”后，底图从单选变为多选。第一张为主底图（100%），其余按“叠加透明度”混合。常用组合：
+把 `.pmtiles` 放到 `data/offline/`，在 `sources.yaml` 里加一个 `type: pmtiles` 的源，重启即可。示例见下文“配置数据源”。
 
-- 卫星影像 + Carto 透明标注 → 高清影像带路名；
-- OSM + Esri 街道 → 对比两套道路数据；
-- Carto Light + OSM HOT → 叠加不同风格的道路与地名。
+### 开发
 
-图层可切换、可调透明度；底图请求经过本地代理并写入 MBTiles 缓存。
+```bash
+python -m pip install -e ".[dev]"   # pytest / ruff / build / twine / pre-commit
+npm ci                              # jsdom / ESLint / Prettier
+pre-commit install
+make test                           # pytest + npm test
+```
 
-> Google 街道瓦片不在此列：`google.com` 相关域名在当前网络不可达，且 Google 条款禁止抓取、缓存或再分发瓦片，不能作为本地数据源接入。
+可选的真浏览器冒烟：
 
-### 搜索与地点
-
-- Open-Meteo 地理编码，中文地名优先；
-- 搜索“杭州”“上海”直接定位；
-- 点击地图任意位置，显示坐标并反查行政区；
-- 逆地理编码优先 BigDataCloud（中文），Photon 兜底。
-
-### 天气
-
-- 当前温度、体感、湿度、风、降水、云量、气压；
-- 未来 24 小时逐小时预报；
-- 未来 7 天最高 / 最低温；
-- °C / °F 切换，km/h / mph、mm / inch 随单位变化；
-- 支持“跟随地图中心”自动更新。
-
-### 雷达与云图
-
-- RainViewer 雷达回波，支持播放、暂停、拖动时间轴；
-- 历史回波与短临预报分开展示；
-- NASA GIBS 卫星云图叠加；
-- 雷达瓦片直接由浏览器访问，支持 CORS。
-
-### 环境图层
-
-- **气温热力图**：Open-Meteo 2 米气温，按当前视野采样 12×9 网格绘制；
-- **风场流线**：10 米风速/风向转成 u/v，Canvas 粒子动画；
-- **空气质量**：CAMS 的 US AQI 与 PM2.5，同样按网格采样；
-- 气温与空气质量共用一张热力图（互斥），风场可与任一层叠加；
-- 每个图层都有图例、透明度与单位联动；
-- 可用 `?layer=temperature` / `?layer=wind` / `?layer=airquality` 直接打开对应图层；
-- 网格数据服务端缓存 5 分钟，前端也缓存 5 分钟，拖动地图不会疯狂请求。
-
-### 街景
-
-- 使用 KartaView 读取 API，无需 key，也无需代理；
-- 打开左侧“街景”开关或顶部相机按钮，放大到街道级别（z ≥ 13）；
-- 当前 500 米内的可用照片会显示为蓝色点位，点击打开查看器；
-- 查看器支持上一张 / 下一张，显示拍摄日期、朝向与距离；
-- 只保留最近 12 张且图片实际可访问的记录，避免点到失效图片；
-- KartaView 覆盖稀疏，中国境内尤其少；可试试柏林、巴黎等覆盖较多的城市；
-- 示例：`?layer=streetview&lat=52.5&lon=13.4&zoom=16&sv=1`。
-
-### 界面
-
-参考 MSN 天气地图的信息层级：
-
-- 全屏地图；
-- 顶部搜索与单位/主题/设置；
-- 左侧图层面板（底图、天气、环境图层、图例）；
-- 右侧天气卡片（当前 + 24 小时 + 7 天）；
-- 底部雷达时间轴与状态栏；
-- 窄屏下图层面板变为底部抽屉；
-- 快捷键：`/` 搜索、`R` 随机传送、`Esc` 关闭浮层。
+```bash
+npx playwright install chromium
+WOYOU_PYTHON=proj_env/bin/python npm run test:e2e
+```
 
 ---
 
@@ -170,39 +222,117 @@ woyou --reload             # 开发模式
 | 数据源 | 用途 | 许可 / 备注 |
 |---|---|---|
 | OpenStreetMap | 街道底图 | ODbL，需署名；遵守 tile usage policy |
-| Esri World Imagery / Street / Topo | 影像、街道、地形 | Esri 条款；个人非商业、署名，禁止批量下载与再分发 |
-| EOX Sentinel-2 cloudless | 年度无云影像 | CC 授权，需署名；使用前确认对应年份条款 |
+| Esri World Imagery / Street / Light / Topo | 影像、街道、地形 | Esri 条款；个人非商业、署名；默认禁止批量导出 |
+| EOX Sentinel-2 cloudless | 年度无云影像 | CC 授权，需署名；确认对应年份条款 |
 | NASA GIBS | 每日真彩云图 | 免费开放，NASA 署名 |
+| AWS Terrain Tiles | 3D 地形 / 山体阴影 | Mapzen Terrarium，开放数据；需直连 S3 |
+| OpenFreeMap / OpenMapTiles | 矢量地名与道路标注 | 免费、无 key；© OpenMapTiles © OpenStreetMap |
 | Open-Meteo | 天气、地理编码 | 免费、无 key；天气数据 CC BY 4.0 |
-| Open-Meteo Air Quality | 空气质量（US AQI / PM2.5） | 免费、无 key；CAMS 数据 |
-| BigDataCloud | 逆地理编码 | 免费客户端接口，无需 key |
-| Photon | 地理编码兜底 | OSM 数据，需遵守使用政策 |
+| Open-Meteo Air Quality | 空气质量 | 免费、无 key；CAMS 数据 |
+| BigDataCloud | 中文逆地理编码 | 免费客户端接口，无需 key |
+| Photon | 地理编码兜底 | OSM 数据，遵守使用政策 |
 | RainViewer | 雷达回波 | 免费公共 API，瓦片支持 CORS |
-| KartaView | 街景照片 | 免费读取 API，无需 key；覆盖稀疏，部分历史图片可能失效 |
-| Carto / OSM HOT | 街道底图、透明标注 | © OpenStreetMap contributors © CARTO；HOT 风格 |
+| KartaView | 街景照片 | 免费读取 API，无需 key；覆盖稀疏 |
+| Mapillary（可选） | 街景照片 | 需 access token；全景可环视 |
+| Natural Earth | 陆地/城市随机数据 | 公有领域；110m 简化数据 |
 
-新增数据源时，在 `sources.yaml` 中声明 `attribution`、`max_zoom`、是否允许缓存，前端会自动拼接署名条。
+> **CARTO** 自 2026 年起要求所有栅格瓦片携带 API Key，未配置时返回 “API KEY REQUIRED” 占位图，因此默认源已移除。若你有 key，可在 `sources.yaml` 加回，并在 URL 后追加 `?api_key=你的key`。
 
-> 说明：`tile.openstreetmap.org` 在部分网络下不可达，默认改用 `tile.openstreetmap.de`。如果你有天地图 key 或其他可直连源，可以在 `sources.yaml` 中替换。
+> **Esri / OSM**：默认只做本机显示缓存，且默认禁止离线批量导出。其条款对缓存、批量下载与再分发有限制；如需关闭缓存，在对应条目设置 `cache: false`。离线导出上限 4000 张，仅供个人使用，不要重新分发。
+
+> `tile.openstreetmap.org` 在部分网络下不可达，默认改用 `tile.openstreetmap.de`。中国区域如需合规底图，建议自行申请天地图 key。
+
+---
+
+## 配置数据源
+
+`sources.yaml` 是默认配置的覆写层：同 `id` 覆盖默认值，新 `id` 追加。改完重启 `woyou`。
+
+常用字段：
+
+| 字段 | 说明 |
+|---|---|
+| `id` / `name` | 唯一标识、显示名 |
+| `type` | `raster` / `raster-dem` / `vector` / `pmtiles` |
+| `protocol` | `xyz` / `tms` / `wmts` |
+| `url` | XYZ 模板；WMTS 的 KVP 基地址；支持 `{s}` |
+| `subdomains` | `{s}` 子域列表 |
+| `wmts` | `layer/style/tilematrixset/format/params` |
+| `path` | PMTiles 本地路径（相对 `data/` 或绝对） |
+| `layers` | 矢量瓦片/PMTiles 的 MapLibre style 片段 |
+| `encoding` | DEM 编码（当前 `terrarium`） |
+| `cache` | 是否允许落盘 |
+| `exportable` | 是否允许离线批量导出 |
+| `group` | `annual` 表示年度时间轴图层 |
+
+```yaml
+# TMS
+- id: my-tms
+  name: 我的 TMS
+  url: "https://example.com/{z}/{x}/{y}.png"
+  protocol: tms
+  category: base
+  max_zoom: 18
+
+# WMTS（天地图示例；key 由用户提供）
+- id: tianditu-img
+  name: 天地图影像
+  url: "https://t{s}.tianditu.gov.cn/img_w/wmts"
+  protocol: wmts
+  subdomains: ["0", "1", "2", "3"]
+  wmts:
+    layer: img
+    tilematrixset: w
+    format: tiles
+    params:
+      tk: "YOUR_KEY"
+  category: base
+  exportable: false
+
+# 本地栅格 PMTiles
+- id: offline-raster
+  name: 本地离线影像
+  type: pmtiles
+  path: offline/city.pmtiles
+  category: base
+  max_zoom: 14
+
+# 本地矢量 PMTiles
+- id: offline-vector
+  name: 本地矢量
+  type: pmtiles
+  path: offline/vector.pmtiles
+  category: overlay
+  format: pbf
+  max_zoom: 14
+  layers:
+    - id: buildings
+      type: fill
+      source-layer: building
+      paint:
+        fill-color: "#8a94a6"
+        fill-opacity: 0.5
+```
+
+矢量瓦片也可以直接用 `type: vector` + `url`，并附带 `layers`。PMTiles 由后端按 z/x/y 读取，不需要额外的 JS 协议或公网服务；当前只支持 v3。
 
 ---
 
 ## 技术方案
 
-**Python 后端 + 原生浏览器前端，全部跑在本机。**
-
-```
+```text
 浏览器（http://127.0.0.1:8765）
-  Jinja2 页面 + 原生 ES Module + MapLibre GL JS
-        │  同源请求，无 CORS
-FastAPI（Python）
-  ├─ /tiles/{source}/{z}/{x}/{y}   瓦片代理 + MBTiles 缓存
-  ├─ /api/v1/weather               Open-Meteo
-  ├─ /api/v1/radar                 RainViewer
-  ├─ /api/v1/grid                  气温/风场/空气质量网格
-  ├─ /api/v1/search                地理编码
-  ├─ /api/v1/reverse               逆地理编码
-  └─ SQLite：设置 / 搜索缓存 / 源健康 / 书签表
+  Jinja2 + 原生 ES Module + MapLibre GL JS
+  ├─ 地图 / 图层 / 天气 / 地形 / 测量 / 收藏 / 街景
+  └─ PWA：manifest + Service Worker（仅应用壳）
+        │ 同源请求，无 CORS
+FastAPI（Python 3.11+）
+  ├─ /tiles/{source}/{z}/{x}/{y}   瓦片代理 + 缓存 + PMTiles
+  ├─ /api/v1/*                     天气/网格/搜索/街景/收藏/导出
+  ├─ /manifest.webmanifest /sw.js  PWA
+  └─ SQLite + MBTiles
+       设置 / 搜索缓存 / 健康 / 收藏 / 足迹
+       瓦片缓存 / 离线导出包
 ```
 
 | 层 | 选型 |
@@ -210,85 +340,128 @@ FastAPI（Python）
 | Web 框架 | FastAPI + Uvicorn |
 | 页面 | Jinja2 + 原生 ES Module（无 Node 构建） |
 | 地图 | MapLibre GL JS 4.7.1（本地 vendored） |
+| 标注 | OpenFreeMap 矢量瓦片（OpenMapTiles schema） |
+| 地形 | MapLibre terrain + AWS Terrarium DEM |
+| 街景全景 | Pannellum 2.5.6（本地 vendored） |
 | 叠加绘制 | Canvas 2D（热力图、风场粒子） |
 | HTTP | httpx（连接池、超时、重试） |
-| 缓存 | MBTiles（SQLite，WAL，LRU） |
+| 缓存 | MBTiles（SQLite，WAL，全局预算） |
 | 数据库 | sqlite3 标准库 |
 | 配置 | pydantic-settings + PyYAML |
-| 测试 | pytest |
+| 测试 | pytest + MockTransport + jsdom + Playwright |
+| CI | GitHub Actions（Python/Node 矩阵、ruff、打包、浏览器） |
 
-瓦片接口只接受配置里的 `source` id，不接受任意 URL；服务默认只监听 `127.0.0.1`。
+**瓦片请求**：只接受配置里的 source id，不接受任意 URL；命中 MBTiles 直接返回，未命中按协议拼 URL 请求上游，校验后写入缓存；失败返回 502 并记录健康状态。
 
 ---
 
 ## 项目结构
 
-```
+```text
 woyou/
-  __main__.py            # CLI：起服务 + 打开浏览器
-  app.py                 # FastAPI 路由与生命周期
-  config.py              # 配置
-  sources.py             # 数据源定义、YAML 加载、URL 拼装
-  db.py                  # SQLite：设置/搜索缓存/健康/书签表
+  __main__.py            # CLI：启动服务 + 打开浏览器
+  app.py                 # FastAPI 生命周期、路由、PWA
+  config.py              # 环境变量与数据目录
+  sources.py             # 数据源模型、YAML、协议 URL
+  db.py                  # SQLite：设置/搜索缓存/健康/收藏/足迹
+  api/
+    bookmarks.py         # 收藏 / 足迹
+    cache.py             # 缓存统计/清理/预算
+    export.py            # 离线区域导出任务
   tiles/
-    cache.py             # MBTiles 缓存 + LRU
+    cache.py             # MBTiles + 全局预算/清理
     proxy.py             # 瓦片代理 + 健康探测
+    pmtiles.py           # PMTiles v3 读取（内置）
   providers/
-    weather.py           # Open-Meteo
-    radar.py             # RainViewer
-    grid.py              # 气温 / 风场 / 空气质量网格
-    geocode.py           # Open-Meteo / BigDataCloud / Photon
+    weather.py radar.py grid.py geocode.py streetview.py
   static/
     css/style.css
-    js/map.js
-    js/overlays.js       # 热力图 + 风场流线
-    js/app.js
-    vendor/              # maplibre-gl.js / .css
+    js/app.js map.js overlays.js bookmarks.js compare.js
+       imagery.js health.js measure.js
+    data/                # Natural Earth 陆地/城市
+    vendor/              # maplibre / pannellum
+    sw.js manifest.webmanifest icon-*.png
   templates/index.html
 sources.yaml
-tests/test_basic.py
+tests/                   # pytest + jsdom + fixtures + e2e
+package.json             # 前端开发工具链
+.github/workflows/ci.yml
 pyproject.toml
+CHANGELOG.md
+README.md
+document.md
+plan.md
 data/                    # 运行时生成，gitignore
 ```
 
 ---
 
-## 路线图
+## 开发、测试与发布
 
-| 版本 | 目标 | 状态 |
-|---|---|---|
-| v0.1 | 多源影像 + 搜索 + 天气 + 雷达/云图 + 缓存 | ✅ 已完成 |
-| v0.2 | 环境图层（气温/风场/空气质量）✅；收藏/足迹、信息面板进行中 | 进行中 |
-| v0.3 | 街景（KartaView）✅；年度时间轴、地形 3D、离线导出进行中 | 进行中 |
-| v0.4 | 多源街道底图 + 合成模式 ✅ | 已完成 |
-| v1.0 | 源插件机制、主题、i18n、稳定配置 schema | 远期 |
+- 后端：**40 个 pytest 用例**，覆盖 provider 解析、缓存裁剪、sources 合并、代理错误码、导出、PWA、打包一致性；
+- 前端：jsdom 交互回归覆盖图层、天气、收藏、时间轴、对比、测量、地形、导出、随机传送；
+- 真浏览器：Playwright 冒烟，含“地图未就绪时点击随机按钮”的回归；
+- 代码规范：`ruff check .`、ESLint、Prettier；
+- CI：Python 3.11–3.13、Node 20/22、wheel 构建 + `twine check`、Playwright；
+- 版本号唯一来源 `woyou/__version__`，由测试保证 README/CHANGELOG/plan/package.json 一致。
+
+```bash
+make lint       # ruff + ESLint
+make test       # pytest + npm test
+make build      # python -m build
+```
+
+---
+
+## 性能与边界
+
+实测（本机、国内网络、无代理）：
+
+- 命中本地缓存的瓦片约 **2–5 ms**；
+- 冷瓦片上游约 **0.8–8 s**，取决于源；OSM 在当前网络明显慢于 Esri；
+- 浏览器对同一 origin 只有 6 条连接，首屏瓦片数量会直接决定体感；
+- 矢量标注低缩放 PBF 约 776 KB，中文字体分片 190–210 KB，因此标注延迟加载；
+- 启动健康检查会探测 9 个源，已延后到底图瓦片稳定后执行。
+
+已知边界：
+
+- 只监听 `127.0.0.1`，不做公网/多用户；
+- 环境图层是 12×9 采样网格，不是高分辨率瓦片；气温/AQI 为模型数据；
+- 街景覆盖稀疏，中国境内尤其少；Mapillary 需要 token；
+- PWA 只缓存应用壳，不缓存瓦片；离线底图请用导出的 MBTiles 或本地 PMTiles；
+- PMTiles 只支持 v3；矢量 PMTiles 必须提供 `layers`；
+- AWS DEM 在部分网络不可达，可在 `sources.yaml` 替换；
+- 没有 3D 建筑、STAC 时序、Kiwix 离线百科；这些在 backlog 中，不承诺时间；
+- 离线导出默认禁止 Esri/OSM，且上限 4000 张；
+- 中国区域若使用天地图，请自行申请 key 并遵守条款；WGS-84 与 GCJ-02 不混用。
+
+---
+
+## 文档
+
+- [CHANGELOG.md](CHANGELOG.md) — 按版本汇总的变更
+- [plan.md](plan.md) — 当前架构、v0.7/v0.8/v1.0 路线图
+- [document.md](document.md) — 开发记录、验证数据、已知问题
+- [LICENSE](LICENSE) — MIT
 
 ---
 
 ## 边界与合规
 
 - **个人使用**：只监听 `127.0.0.1`，不部署公网，不做多用户，不提供托管服务。
-- **尊重数据条款**：保留完整署名，不批量下载、不再分发瓦片；禁止缓存的源只做透传。
-- **中国区域**：如需合规底图，建议接入天地图；WGS-84 与 GCJ-02 不混用。
+- **尊重数据条款**：保留完整署名，不批量下载、不再分发瓦片；禁止缓存/导出的源只做透传或直接禁用。
+- **中国区域**：如需合规底图，建议接入天地图；使用前自行确认测绘与地图审核要求。
 - **用途限制**：仅供地理观察与学习，不作为测绘、导航或决策依据。
-
-如果未来要公开部署给他人使用，请先了解《地图管理条例》对互联网地图服务、测绘资质与地图审核的要求——那已经是另一个项目了。
-
----
-
-## 文档
-
-- [plan.md](plan.md) — 背景、技术路线、开发计划
-- [document.md](document.md) — 开发记录、验证结果、已知问题
+- **不含 Google 瓦片**：不实现任何绕过条款的抓取。
 
 ---
 
 ## 许可
 
-代码 MIT。数据与图片遵循各自许可，详见上表。
+代码 MIT。数据与影像遵循各自许可，详见上表与各源 attribution。
 
 ## 致谢
 
-OpenStreetMap 贡献者、Copernicus / ESA、NASA GIBS、Esri、EOX、Open-Meteo、RainViewer、Mapillary，以及所有把地理数据开放出来的人。
+OpenStreetMap 贡献者、Copernicus / ESA、NASA GIBS、Esri、EOX、Open-Meteo、RainViewer、KartaView、Mapillary、OpenFreeMap、Protomaps、Natural Earth、Mapzen / AWS，以及所有把地理数据开放出来的人。
 
 > 山川之美，古来共谈。今以寸屏，卧而游之。

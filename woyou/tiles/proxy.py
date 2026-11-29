@@ -4,12 +4,14 @@ from __future__ import annotations
 
 import logging
 import time
+from pathlib import Path
 
 import httpx
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse, Response
 
 from ..sources import Source
+from .pmtiles import PmtilesError, get_archive
 
 log = logging.getLogger(__name__)
 router = APIRouter()
@@ -20,6 +22,45 @@ MAX_ZOOM = 22
 
 def _bad(message: str, status: int = 400) -> JSONResponse:
     return JSONResponse({"code": status, "message": message}, status_code=status)
+
+
+def _resolve_pmtiles(source: Source, data_dir: Path) -> Path:
+    path = Path(source.path).expanduser()
+    if not path.is_absolute():
+        path = data_dir / path
+    return path.resolve()
+
+
+async def _serve_pmtiles(request: Request, source: Source, z: int, x: int, y: int) -> Response:
+    if not source.path:
+        return _bad("PMTiles 数据源缺少 path", 500)
+    path = _resolve_pmtiles(source, request.app.state.settings.data_dir)
+    if not path.is_file():
+        return _bad(f"PMTiles 文件不存在：{path.name}", 404)
+    try:
+        archive = get_archive(path)
+        data = archive.get(z, x, y)
+    except (OSError, PmtilesError, ValueError) as exc:
+        log.warning("读取 PMTiles 失败 %s：%s", source.id, exc)
+        return _bad("PMTiles 文件无法读取", 500)
+    if data is None:
+        return Response(status_code=204)
+    content_type = source.format or ""
+    if content_type in {"png", "jpg", "jpeg", "webp", "pbf"}:
+        content_type = {
+            "png": "image/png",
+            "jpg": "image/jpeg",
+            "jpeg": "image/jpeg",
+            "webp": "image/webp",
+            "pbf": "application/vnd.mapbox-vector-tile",
+        }[content_type]
+    else:
+        content_type = archive.content_type
+    return Response(
+        content=data,
+        media_type=content_type,
+        headers={"Cache-Control": "public, max-age=604800", "X-Woyou-Cache": "pmtiles"},
+    )
 
 
 @router.get("/tiles/{source_id}/{z}/{x}/{y}")
@@ -34,6 +75,8 @@ async def get_tile(source_id: str, z: int, x: int, y: int, request: Request) -> 
         return _bad("瓦片坐标超出范围", 400)
     if z > source.max_zoom:
         return Response(status_code=204)
+    if source.type == "pmtiles":
+        return await _serve_pmtiles(request, source, z, x, y)
 
     cache = request.app.state.caches.get(source.cache_key())
     cached = cache.get(z, x, y)
@@ -77,7 +120,8 @@ async def get_tile(source_id: str, z: int, x: int, y: int, request: Request) -> 
         return _bad(f"上游返回 {upstream.status_code}", 502)
 
     content_type = upstream.headers.get("content-type", "image/png").split(";")[0].strip()
-    if not content_type.startswith("image/"):
+    is_vector = source.type == "vector" or "protobuf" in content_type or "octet-stream" in content_type
+    if not content_type.startswith("image/") and not is_vector:
         content_type = "image/png"
 
     if source.cache and len(upstream.content) <= MAX_TILE_BYTES:
@@ -99,12 +143,37 @@ async def get_tile(source_id: str, z: int, x: int, y: int, request: Request) -> 
     )
 
 
-async def probe_source(client: httpx.AsyncClient, source: Source, timeout: float = 5.0) -> dict:
+async def probe_source(
+    client: httpx.AsyncClient,
+    source: Source,
+    user_agent: str = "Woyou",
+    timeout: float = 5.0,
+    data_dir: Path | None = None,
+) -> dict:
     started = time.perf_counter()
+    if source.type == "pmtiles":
+        try:
+            path = _resolve_pmtiles(source, data_dir or Path.cwd())
+            archive = get_archive(path)
+            ok = archive.header.get("version") == 3
+            latency = (time.perf_counter() - started) * 1000
+            return {
+                "id": source.id,
+                "ok": ok,
+                "latency_ms": round(latency, 1),
+                "error": None if ok else "不是 PMTiles v3",
+            }
+        except (OSError, PmtilesError, ValueError) as exc:
+            return {
+                "id": source.id,
+                "ok": False,
+                "latency_ms": None,
+                "error": f"{type(exc).__name__}: {exc}".strip(": "),
+            }
     try:
         response = await client.get(
             source.tile_url(0, 0, 0),
-            headers={"User-Agent": "Woyou/0.1 (personal geography tool)"},
+            headers={"User-Agent": user_agent},
             timeout=timeout,
         )
         latency = (time.perf_counter() - started) * 1000

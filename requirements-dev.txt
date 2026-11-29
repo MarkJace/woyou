@@ -1,0 +1,9 @@
+# 卧游开发依赖（CI 与本地开发）
+# 运行时依赖以 pyproject.toml 为准；这里只列出开发工具。
+-r requirements.txt
+
+pytest>=8.0
+ruff>=0.5
+build>=1.2
+twine>=5.0
+pre-commit>=3.7

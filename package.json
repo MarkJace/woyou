@@ -1,0 +1,21 @@
+{
+  "name": "woyou-dev",
+  "version": "0.6.4",
+  "private": true,
+  "description": "卧游 Woyou — 前端测试与 lint 工具链",
+  "scripts": {
+    "test": "node --experimental-vm-modules tests/test_frontend.cjs",
+    "lint": "eslint woyou/static/js tests",
+    "format": "prettier --write \"woyou/static/js/**/*.js\" \"tests/test_frontend.cjs\" \"woyou/static/css/style.css\" \"woyou/templates/index.html\"",
+    "format:check": "prettier --check \"woyou/static/js/**/*.js\" \"tests/test_frontend.cjs\" \"woyou/static/css/style.css\" \"woyou/templates/index.html\"",
+    "test:e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.0.0",
+    "@playwright/test": "^1.50.1",
+    "eslint": "^9.0.0",
+    "globals": "^15.0.0",
+    "jsdom": "^24.0.0",
+    "prettier": "^3.0.0"
+  }
+}

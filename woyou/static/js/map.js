@@ -4,12 +4,34 @@ const maplibregl = window.maplibregl;
 const BASE_PREFIX = "base-";
 const WEATHER_PREFIX = "weather-";
 const RADAR_ID = "radar-overlay";
+const LABELS_URL = "https://tiles.openfreemap.org/planet";
+const LABELS_GLYPHS = "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf";
+const LABEL_LAYER_IDS = [
+  "labels-country",
+  "labels-state",
+  "labels-city",
+  "labels-capital",
+  "labels-town",
+  "labels-village",
+  "labels-road",
+];
+const LABEL_TEXT = ["coalesce", ["get", "name:zh"], ["get", "name:latin"], ["get", "name"]];
 
 export class WoyouMap {
   constructor(container, options) {
     this.sources = options.sources || [];
     this.baseSources = this.sources.filter((s) => s.category === "base");
     this.weatherSources = this.sources.filter((s) => s.category === "weather");
+    this.labels = true;
+    this.terrainId = null;
+    this._baseTiles = new Map();
+    this.terrainEnabled = false;
+    this.hillshadeEnabled = false;
+    this.exaggeration = 1.3;
+    this.vectorSources = this.sources.filter(
+      (source) =>
+        source.type === "vector" || (source.type === "pmtiles" && (source.layers || []).length > 0)
+    );
     this.currentBase = options.base || this.baseSources[0]?.id;
     this.onClick = options.onClick;
     this.onMoveEnd = options.onMoveEnd;
@@ -24,15 +46,17 @@ export class WoyouMap {
       center: [options.center[0], options.center[1]],
       zoom: options.zoom,
       minZoom: 1,
-      maxZoom: 18,
+      maxZoom: 19,
+      maxPitch: 75,
+      maxTileCacheSize: 200,
       attributionControl: false,
       antialias: true,
-      dragRotate: false,
-      pitchWithRotate: false,
+      dragRotate: true,
+      pitchWithRotate: true,
     });
 
     this.map.addControl(
-      new maplibregl.NavigationControl({ showCompass: false }),
+      new maplibregl.NavigationControl({ showCompass: true, visualizePitch: true }),
       "top-right"
     );
     this.map.addControl(
@@ -60,9 +84,11 @@ export class WoyouMap {
     const style = { version: 8, sources: {}, layers: [] };
     for (const source of this.baseSources) {
       const id = `${BASE_PREFIX}${source.id}`;
+      const tilesUrl = `/tiles/${source.id}/{z}/{x}/{y}`;
+      this._baseTiles.set(source.id, tilesUrl);
       style.sources[id] = {
         type: "raster",
-        tiles: [`/tiles/${source.id}/{z}/{x}/{y}`],
+        tiles: [tilesUrl],
         tileSize: source.tile_size || 256,
         maxzoom: source.max_zoom || 19,
       };
@@ -70,7 +96,7 @@ export class WoyouMap {
         id,
         type: "raster",
         source: id,
-        paint: { "raster-opacity": 1 },
+        paint: { "raster-opacity": 1, "raster-fade-duration": 0 },
         layout: { visibility: source.id === this.currentBase ? "visible" : "none" },
       });
     }
@@ -93,7 +119,277 @@ export class WoyouMap {
         layout: { visibility: "none" },
       });
     }
+    // 矢量标注：OpenFreeMap 无需 key，且带 name:zh，可显示中文地名。
+    style.glyphs = LABELS_GLYPHS;
+    const dem = this.sources.find((source) => source.type === "raster-dem");
+    if (dem) {
+      this.terrainId = "terrain-dem";
+      style.sources[this.terrainId] = {
+        type: "raster-dem",
+        tiles: [`/tiles/${dem.id}/{z}/{x}/{y}`],
+        tileSize: dem.tile_size || 256,
+        maxzoom: dem.max_zoom || 15,
+        encoding: dem.encoding || "terrarium",
+        attribution: dem.attribution || "",
+      };
+      style.layers.push({
+        id: "hillshade",
+        type: "hillshade",
+        source: this.terrainId,
+        paint: {
+          "hillshade-exaggeration": 0.45,
+          "hillshade-shadow-color": "rgba(30, 42, 56, 0.55)",
+          "hillshade-highlight-color": "rgba(255, 255, 255, 0.35)",
+          "hillshade-accent-color": "rgba(20, 30, 40, 0.35)",
+        },
+        layout: { visibility: "none" },
+      });
+    }
+
+    // 矢量 / PMTiles 图层：样式层由 sources.yaml 的 layers 提供。
+    for (const source of this.vectorSources) {
+      const id = `vector-${source.id}`;
+      style.sources[id] = {
+        type: "vector",
+        tiles: [`/tiles/${source.id}/{z}/{x}/{y}`],
+        minzoom: source.min_zoom || 0,
+        maxzoom: source.max_zoom || 14,
+        attribution: source.attribution || "",
+      };
+      for (const layer of source.layers || []) {
+        if (!layer?.id || !layer?.type || !layer?.["source-layer"]) continue;
+        style.layers.push({
+          ...layer,
+          id: `${id}-${layer.id}`,
+          source: id,
+        });
+      }
+    }
+
+    style.sources["labels"] = {
+      type: "vector",
+      url: LABELS_URL,
+      attribution: "© OpenMapTiles © OpenStreetMap contributors",
+    };
+    style.layers.push(
+      {
+        id: "labels-country",
+        type: "symbol",
+        source: "labels",
+        "source-layer": "place",
+        maxzoom: 9,
+        filter: ["==", ["get", "class"], "country"],
+        layout: {
+          "text-field": LABEL_TEXT,
+          "text-font": ["Noto Sans Bold"],
+          "text-size": ["interpolate", ["linear"], ["zoom"], 2, 10, 6, 16],
+          "text-max-width": 6.5,
+          "text-transform": "uppercase",
+          "text-padding": 2,
+          visibility: "none",
+        },
+        paint: {
+          "text-color": "#3d4653",
+          "text-halo-color": "rgba(255,255,255,0.92)",
+          "text-halo-width": 1.2,
+        },
+      },
+      {
+        id: "labels-state",
+        type: "symbol",
+        source: "labels",
+        "source-layer": "place",
+        minzoom: 3,
+        maxzoom: 8,
+        filter: ["==", ["get", "class"], "state"],
+        layout: {
+          "text-field": LABEL_TEXT,
+          "text-font": ["Noto Sans Italic"],
+          "text-size": ["interpolate", ["linear"], ["zoom"], 3, 10, 8, 14],
+          "text-max-width": 9,
+          "text-letter-spacing": 0.08,
+          "text-transform": "uppercase",
+          visibility: "none",
+        },
+        paint: {
+          "text-color": "#4b5563",
+          "text-halo-color": "rgba(255,255,255,0.92)",
+          "text-halo-width": 1.2,
+        },
+      },
+      {
+        id: "labels-city",
+        type: "symbol",
+        source: "labels",
+        "source-layer": "place",
+        minzoom: 3,
+        filter: ["all", ["==", ["get", "class"], "city"], ["!=", ["get", "capital"], 2]],
+        layout: {
+          "text-field": LABEL_TEXT,
+          "text-font": ["Noto Sans Regular"],
+          "text-size": ["interpolate", ["exponential", 1.2], ["zoom"], 4, 11, 7, 14, 11, 18],
+          "text-max-width": 8,
+          "text-padding": 4,
+          visibility: "none",
+        },
+        paint: {
+          "text-color": "#1f2937",
+          "text-halo-color": "rgba(255,255,255,0.95)",
+          "text-halo-width": 1.4,
+        },
+      },
+      {
+        id: "labels-capital",
+        type: "symbol",
+        source: "labels",
+        "source-layer": "place",
+        minzoom: 3,
+        filter: ["all", ["==", ["get", "class"], "city"], ["==", ["get", "capital"], 2]],
+        layout: {
+          "text-field": LABEL_TEXT,
+          "text-font": ["Noto Sans Bold"],
+          "text-size": ["interpolate", ["exponential", 1.2], ["zoom"], 4, 12, 7, 15, 11, 20],
+          "text-max-width": 8,
+          "text-padding": 4,
+          visibility: "none",
+        },
+        paint: {
+          "text-color": "#111827",
+          "text-halo-color": "rgba(255,255,255,0.95)",
+          "text-halo-width": 1.5,
+        },
+      },
+      {
+        id: "labels-town",
+        type: "symbol",
+        source: "labels",
+        "source-layer": "place",
+        minzoom: 6,
+        filter: ["==", ["get", "class"], "town"],
+        layout: {
+          "text-field": LABEL_TEXT,
+          "text-font": ["Noto Sans Regular"],
+          "text-size": ["interpolate", ["exponential", 1.2], ["zoom"], 7, 12, 11, 14],
+          "text-max-width": 8,
+          visibility: "none",
+        },
+        paint: {
+          "text-color": "#374151",
+          "text-halo-color": "rgba(255,255,255,0.92)",
+          "text-halo-width": 1.2,
+        },
+      },
+      {
+        id: "labels-village",
+        type: "symbol",
+        source: "labels",
+        "source-layer": "place",
+        minzoom: 9,
+        filter: ["==", ["get", "class"], "village"],
+        layout: {
+          "text-field": LABEL_TEXT,
+          "text-font": ["Noto Sans Regular"],
+          "text-size": ["interpolate", ["linear"], ["zoom"], 10, 11, 14, 13],
+          "text-max-width": 7,
+          visibility: "none",
+        },
+        paint: {
+          "text-color": "#4b5563",
+          "text-halo-color": "rgba(255,255,255,0.9)",
+          "text-halo-width": 1,
+        },
+      },
+      {
+        id: "labels-road",
+        type: "symbol",
+        source: "labels",
+        "source-layer": "transportation_name",
+        minzoom: 13,
+        filter: ["has", "name"],
+        layout: {
+          "text-field": ["coalesce", ["get", "name:zh"], ["get", "name"]],
+          "text-font": ["Noto Sans Regular"],
+          "text-size": ["interpolate", ["linear"], ["zoom"], 13, 10, 16, 12],
+          "text-max-width": 6,
+          "symbol-placement": "line",
+          "text-rotation-alignment": "map",
+          "text-pitch-alignment": "viewport",
+          visibility: "none",
+        },
+        paint: {
+          "text-color": "#4f5b6b",
+          "text-halo-color": "rgba(255,255,255,0.92)",
+          "text-halo-width": 1.1,
+        },
+      }
+    );
     return style;
+  }
+
+  async setLabels(visible, defer = false) {
+    this.labels = visible;
+    await this.ready;
+    const clean = {
+      osm: "esri-light",
+      "esri-street": "esri-light",
+      "osm-hot": "esri-light",
+      "esri-topo": "esri-terrain-clean",
+    };
+    for (const source of this.baseSources) {
+      if (!clean[source.id]) continue;
+      const id = `${BASE_PREFIX}${source.id}`;
+      const replacement = visible ? source : this.sources.find((s) => s.id === clean[source.id]);
+      if (!replacement) continue;
+      const targetTiles = `/tiles/${replacement.id}/{z}/{x}/{y}`;
+      if (this._baseTiles.get(source.id) === targetTiles) continue;
+      const layers = this.map.getStyle().layers;
+      const index = layers.findIndex((layer) => layer.id === id);
+      const layer = layers[index];
+      const before = layers[index + 1]?.id;
+      this.map.removeLayer(id);
+      this.map.removeSource(id);
+      this.map.addSource(id, {
+        type: "raster",
+        tiles: [targetTiles],
+        tileSize: replacement.tile_size || 256,
+        maxzoom: replacement.max_zoom || 19,
+      });
+      this.map.addLayer(layer, before);
+      this._baseTiles.set(source.id, targetTiles);
+    }
+    if (defer) {
+      // 首屏先让底图瓦片占满连接，再显示标注（OpenFreeMap 的 PBF 与中文字体较重）。
+      clearTimeout(this._labelsTimer);
+      this._labelsTimer = setTimeout(() => {
+        const started = Date.now();
+        const show = () => {
+          const loaded =
+            typeof this.map.areTilesLoaded === "function" ? this.map.areTilesLoaded() : true;
+          if (loaded || Date.now() - started > 2500) this.updateLabels();
+          else setTimeout(show, 300);
+        };
+        show();
+      }, 700);
+    } else {
+      this.updateLabels();
+    }
+  }
+
+  updateLabels() {
+    // 街道栅格自带文字；影像、无云影像和浅色街道图用矢量标注补齐。
+    const visibleBases = this.baseSources.filter(
+      (source) =>
+        this.map.getLayoutProperty(`${BASE_PREFIX}${source.id}`, "visibility") === "visible"
+    );
+    const embedded = visibleBases.some((source) =>
+      ["osm", "esri-street", "osm-hot", "esri-topo"].includes(source.id)
+    );
+    const show = this.labels && !embedded;
+    for (const id of LABEL_LAYER_IDS) {
+      if (this.map.getLayer(id)) {
+        this.map.setLayoutProperty(id, "visibility", show ? "visible" : "none");
+      }
+    }
   }
 
   async setBase(id) {
@@ -102,14 +398,11 @@ export class WoyouMap {
     for (const source of this.baseSources) {
       const layerId = `${BASE_PREFIX}${source.id}`;
       if (this.map.getLayer(layerId)) {
-        this.map.setLayoutProperty(
-          layerId,
-          "visibility",
-          source.id === id ? "visible" : "none"
-        );
+        this.map.setLayoutProperty(layerId, "visibility", source.id === id ? "visible" : "none");
         this.map.setPaintProperty(layerId, "raster-opacity", 1);
       }
     }
+    this.updateLabels();
   }
 
   async setBaseLayers(primary, ids, opacity = 0.5) {
@@ -120,17 +413,10 @@ export class WoyouMap {
       const layerId = `${BASE_PREFIX}${source.id}`;
       if (!this.map.getLayer(layerId)) continue;
       const isVisible = visible.has(source.id);
-      this.map.setLayoutProperty(
-        layerId,
-        "visibility",
-        isVisible ? "visible" : "none"
-      );
-      this.map.setPaintProperty(
-        layerId,
-        "raster-opacity",
-        source.id === primary ? 1 : opacity
-      );
+      this.map.setLayoutProperty(layerId, "visibility", isVisible ? "visible" : "none");
+      this.map.setPaintProperty(layerId, "raster-opacity", source.id === primary ? 1 : opacity);
     }
+    this.updateLabels();
   }
 
   async setBaseOpacity(opacity) {
@@ -141,6 +427,38 @@ export class WoyouMap {
       if (this.map.getLayer(layerId)) {
         this.map.setPaintProperty(layerId, "raster-opacity", opacity);
       }
+    }
+  }
+
+  async setTerrain(enabled, exaggeration = this.exaggeration) {
+    await this.ready;
+    if (!this.terrainId || !this.map.getSource(this.terrainId)) return false;
+    this.exaggeration = exaggeration;
+    if (enabled) {
+      this.map.setTerrain({ source: this.terrainId, exaggeration });
+      this.terrainEnabled = true;
+      this.map.easeTo({ pitch: Math.max(this.map.getPitch(), 52), duration: 700 });
+    } else {
+      this.map.setTerrain(null);
+      this.terrainEnabled = false;
+      this.map.easeTo({ pitch: 0, bearing: 0, duration: 500 });
+    }
+    return true;
+  }
+
+  async setHillshade(enabled) {
+    await this.ready;
+    if (!this.map.getLayer("hillshade")) return false;
+    this.hillshadeEnabled = enabled;
+    this.map.setLayoutProperty("hillshade", "visibility", enabled ? "visible" : "none");
+    return true;
+  }
+
+  async setTerrainExaggeration(value) {
+    await this.ready;
+    this.exaggeration = value;
+    if (this.terrainEnabled) {
+      this.map.setTerrain({ source: this.terrainId, exaggeration: value });
     }
   }
 

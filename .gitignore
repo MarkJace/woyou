@@ -17,6 +17,7 @@ __pycache__/
 .coverage
 .coverage.*
 coverage.xml
+coverage/
 htmlcov/
 
 # 构建产物
@@ -44,7 +45,12 @@ ENV/
 # 瓦片、离线包、离线百科
 *.mbtiles
 *.pmtiles
+!tests/fixtures/*.pmtiles
 *.zim
+*.zip
+*.tar
+*.tar.gz
+*.7z
 
 # 数据库及其 WAL/SHM 临时文件
 *.db
@@ -90,6 +96,8 @@ node_modules/
 .pnpm-store/
 npm-debug.log*
 yarn-error.log*
+.eslintcache
+.prettiercache
 
 # ---- 编辑器 / 操作系统 ----------------------------------------------------
 .vscode/
@@ -101,3 +109,9 @@ yarn-error.log*
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# ---- Playwright / E2E ------------------------------------------------------
+.e2e-data/
+test-results/
+playwright-report/
+blob-report/

@@ -1,5 +1,10 @@
 import { WoyouMap } from "./map.js";
 import { WeatherOverlays } from "./overlays.js";
+import { BookmarksPanel } from "./bookmarks.js";
+import { CompareView } from "./compare.js";
+import { HealthPanel } from "./health.js";
+import { MeasureTool } from "./measure.js";
+import { YearTimeline } from "./imagery.js";
 
 const $ = (id) => document.getElementById(id);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
@@ -45,7 +50,8 @@ const state = {
   compositeOpacity: store.get("compositeOpacity", 0.55),
   units: store.get("units", "metric"),
   theme: store.get("theme", "light"),
-  follow: store.get("follow", false),
+  labels: store.get("labels", true),
+  weatherInspect: false,
   opacity: store.get("opacity", 0.6),
   speed: store.get("speed", "normal"),
   map: null,
@@ -62,9 +68,29 @@ const state = {
   svGuard: 0,
   svAutoOpened: false,
   svFailed: new Set(),
+  svProvider: store.get("svProvider", "kartaview"),
+  svProviders: ["kartaview"],
+  svViewer: null,
   requestId: 0,
-  followTimer: null,
   pendingTarget: null,
+  recordVisits: store.get("recordVisits", true),
+  terrain: store.get("terrain", false),
+  hillshade: store.get("hillshade", false),
+  terrainExag: store.get("terrainExag", 1.3),
+  coordFormat: store.get("coordFormat", "dd"),
+  randomMode: store.get("randomMode", "land"),
+  measure: null,
+  exportJob: null,
+  exportTimer: null,
+  exportBbox: null,
+  urlReady: false,
+  shareTimer: null,
+  compare: null,
+  compareRight: new URLSearchParams(window.location.search).get("compare") || "",
+  comparePending: new URLSearchParams(window.location.search).get("compare") || "",
+  bookmarks: null,
+  healthPanel: null,
+  yearTimeline: null,
   radar: {
     enabled: false,
     meta: null,
@@ -88,8 +114,7 @@ const COLORS = {
   bolt: "#f2b01e",
 };
 
-const CLOUD_PATH =
-  "M18 47h26a9 9 0 0 0 0-18 13 13 0 0 0-24-2 9 9 0 0 0-2 20Z";
+const CLOUD_PATH = "M18 47h26a9 9 0 0 0 0-18 13 13 0 0 0-24-2 9 9 0 0 0-2 20Z";
 
 function cloud(fill = COLORS.cloud) {
   return `<path d="${CLOUD_PATH}" fill="${fill}" stroke="${COLORS.cloudStroke}" stroke-width="2"/>`;
@@ -170,6 +195,17 @@ function iconSvg(kind, isDay = true) {
 async function init() {
   applyTheme(state.theme);
   syncUnitButtons();
+  for (const [id, icon] of [
+    ["layers-btn", "base"],
+    ["labels-btn", "labels"],
+    ["weather-inspect-btn", "weather"],
+    ["terrain-btn", "terrain"],
+    ["measure-btn", "measure"],
+    ["export-btn", "export"],
+    ["bookmarks-btn", "bookmarks"],
+  ]) {
+    $(id).innerHTML = toolIcon(icon);
+  }
   bindStaticUI();
 
   const config = await getJSON("/api/v1/config");
@@ -177,6 +213,14 @@ async function init() {
   state.sources = config.sources || [];
   const version = $("about-version");
   if (version) version.textContent = config.app?.version || "0.1.0";
+  const svConfig = config.streetview || {};
+  state.svProviders =
+    Array.isArray(svConfig.providers) && svConfig.providers.length
+      ? svConfig.providers
+      : ["kartaview"];
+  if (!state.svProviders.includes(state.svProvider)) {
+    state.svProvider = svConfig.default || state.svProviders[0];
+  }
 
   const params = new URLSearchParams(window.location.search);
   const latParam = Number.parseFloat(params.get("lat"));
@@ -192,6 +236,10 @@ async function init() {
       : null;
   const saved = store.get("view", null);
   const view = linkView || saved || config.default_view;
+  if (params.get("labels") === "0") state.labels = false;
+  if (params.get("labels") === "1") state.labels = true;
+  if (params.get("terrain") === "1") state.terrain = true;
+  if (params.get("hillshade") === "1") state.hillshade = true;
   if (!state.base || !state.sources.some((s) => s.id === state.base)) {
     state.base =
       state.sources.find((s) => s.id === "esri-imagery")?.id ||
@@ -219,7 +267,9 @@ async function init() {
     [...state.baseExtras].filter(
       (id) =>
         id !== state.base &&
-        state.sources.some((source) => source.id === id && source.category === "base")
+        state.sources.some(
+          (source) => source.id === id && source.category === "base" && !source.group
+        )
     )
   );
 
@@ -233,10 +283,20 @@ async function init() {
   });
   renderLayers();
   bindMapUI();
+  initExtras();
   applyDeepLink();
 
-  loadWeather(view.lat, view.lon, "");
-  loadHealth();
+  state.map.setLabels(state.labels, true);
+  syncToolbar();
+  state.urlReady = true;
+  setTimeout(syncUrl, 0);
+  // 健康检查会并发探测 12 个上游源，等首屏瓦片稳定后再跑，避免抢占连接。
+  scheduleHealthCheck();
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("/sw.js").catch(() => {
+      /* 本地 HTTP 或隐私模式下不可用，不影响主流程 */
+    });
+  }
 }
 
 function initMap(view) {
@@ -260,6 +320,547 @@ function initMap(view) {
 }
 
 /* ------------------------------------------------------------------ */
+/* 收藏、分享、卷帘对比、年度时间轴、健康                                  */
+/* ------------------------------------------------------------------ */
+function initExtras() {
+  state.healthPanel = new HealthPanel({
+    fetchJSON: getJSON,
+    getBase: () => state.base,
+    toast,
+    onSelect: (id) => {
+      selectBase(id);
+      state.healthPanel.close();
+    },
+    onDegrade: (fallback, broken) => {
+      if (state.base === fallback.id) return;
+      selectBase(fallback.id);
+      toast(`${broken.name || "当前底图"} 不可用，已切换到 ${fallback.name}`);
+    },
+  });
+
+  state.bookmarks = new BookmarksPanel({
+    getView: () => {
+      if (!state.map) return null;
+      const center = state.map.getCenter();
+      return { lat: center.lat, lon: center.lon, zoom: state.map.getZoom() };
+    },
+    getLabel: () => state.weatherLabel || "",
+    toast,
+    shouldRecord: () => state.recordVisits,
+    locate: ({ lat, lon, zoom }) => {
+      state.weatherLabel = "";
+      state.map.setMarker(lat, lon);
+      state.map.flyTo(lat, lon, Number(zoom) || 10);
+    },
+  });
+
+  state.yearTimeline = new YearTimeline({
+    sources: state.sources,
+    currentId: state.base,
+    onChange: (id) => selectBase(id),
+  });
+
+  state.measure = new MeasureTool({
+    map: state.map.map,
+    getFormat: formatCoords,
+    toast,
+    onChange: () => {},
+  });
+  $("measure-btn").addEventListener("click", () => state.measure.toggle());
+
+  const coordSelect = $("coord-format");
+  coordSelect.value = state.coordFormat;
+  coordSelect.addEventListener("change", () => {
+    state.coordFormat = coordSelect.value;
+    store.set("coordFormat", state.coordFormat);
+    updateStatus();
+    state.measure?.render();
+  });
+  const providerSelect = $("streetview-provider");
+  providerSelect.replaceChildren();
+  for (const provider of state.svProviders) {
+    const option = document.createElement("option");
+    option.value = provider;
+    option.textContent = provider === "mapillary" ? "Mapillary（需 token）" : "KartaView";
+    providerSelect.append(option);
+  }
+  providerSelect.value = state.svProvider;
+  providerSelect.addEventListener("change", () => {
+    state.svProvider = providerSelect.value;
+    store.set("svProvider", state.svProvider);
+    closeStreetview();
+    if (state.streetview) refreshStreetview();
+  });
+
+  initCompareUI();
+  initTerrain();
+  initExportUI();
+  bindShare();
+  bindTileHealth();
+
+  const record = $("record-visits");
+  if (record) {
+    record.checked = state.recordVisits;
+    record.addEventListener("change", () => {
+      state.recordVisits = record.checked;
+      store.set("recordVisits", state.recordVisits);
+    });
+  }
+}
+
+function bindTileHealth() {
+  state.tileErrors = new Map();
+  state.map.map.on("error", (event) => {
+    const sourceId = String(event?.sourceId || "").replace(/^(base|weather)-/, "");
+    if (!sourceId || !state.sources.some((source) => source.id === sourceId)) return;
+    const now = Date.now();
+    const entry = state.tileErrors.get(sourceId) || { count: 0, since: now };
+    if (now - entry.since > 60000) {
+      entry.count = 0;
+      entry.since = now;
+    }
+    entry.count += 1;
+    state.tileErrors.set(sourceId, entry);
+    if (entry.count === 3 && !state.healthPanel?.loading) {
+      loadHealth({ silent: true });
+    }
+  });
+}
+
+function initTerrain() {
+  const terrainToggle = $("terrain-toggle");
+  const hillshadeToggle = $("hillshade-toggle");
+  const exaggeration = $("terrain-exag");
+  if (!terrainToggle || !hillshadeToggle || !exaggeration) return;
+
+  terrainToggle.checked = state.terrain;
+  hillshadeToggle.checked = state.hillshade;
+  exaggeration.value = String(state.terrainExag);
+  $("terrain-exag-value").textContent = `${Number(state.terrainExag).toFixed(1)}×`;
+
+  terrainToggle.addEventListener("change", () => setTerrain(terrainToggle.checked));
+  hillshadeToggle.addEventListener("change", () => setHillshade(hillshadeToggle.checked));
+  exaggeration.addEventListener("input", () => {
+    state.terrainExag = Number(exaggeration.value);
+    store.set("terrainExag", state.terrainExag);
+    $("terrain-exag-value").textContent = `${state.terrainExag.toFixed(1)}×`;
+    if (state.terrain) state.map.setTerrainExaggeration(state.terrainExag);
+  });
+  $("terrain-btn").addEventListener("click", async () => {
+    const enable = !(state.terrain || state.hillshade);
+    await setTerrain(enable);
+    await setHillshade(enable);
+  });
+
+  state.map.ready.then(async () => {
+    if (state.terrain) await setTerrain(true, false);
+    if (state.hillshade) await setHillshade(true);
+    syncTerrainUI();
+  });
+}
+
+async function setTerrain(enabled) {
+  const available = await state.map.setTerrain(enabled, state.terrainExag);
+  if (!available) {
+    toast("当前没有可用的 DEM 地形数据源");
+    state.terrain = false;
+    store.set("terrain", false);
+    $("terrain-toggle").checked = false;
+    syncTerrainUI();
+    return;
+  }
+  state.terrain = enabled;
+  store.set("terrain", enabled);
+  $("terrain-toggle").checked = enabled;
+  if (enabled && !state.hillshade) await setHillshade(true);
+  syncTerrainUI();
+  updateAttribution();
+  syncUrl();
+}
+
+async function setHillshade(enabled) {
+  const available = await state.map.setHillshade(enabled);
+  if (!available) {
+    state.hillshade = false;
+    store.set("hillshade", false);
+    $("hillshade-toggle").checked = false;
+    syncTerrainUI();
+    return;
+  }
+  state.hillshade = enabled;
+  store.set("hillshade", enabled);
+  $("hillshade-toggle").checked = enabled;
+  syncTerrainUI();
+  updateAttribution();
+  syncUrl();
+}
+
+function syncTerrainUI() {
+  const active = state.terrain || state.hillshade;
+  const button = $("terrain-btn");
+  button.classList.toggle("active", active);
+  button.setAttribute("aria-pressed", String(active));
+  $("terrain-status").textContent = state.terrain ? "3D" : state.hillshade ? "阴影" : "DEM";
+  $("terrain-exag").disabled = !state.terrain;
+}
+
+function initExportUI() {
+  const minSelect = $("export-min");
+  const maxSelect = $("export-max");
+  for (let zoom = 6; zoom <= 15; zoom += 1) {
+    for (const select of [minSelect, maxSelect]) {
+      const option = document.createElement("option");
+      option.value = String(zoom);
+      option.textContent = `z${zoom}`;
+      select.append(option);
+    }
+  }
+  minSelect.value = "8";
+  maxSelect.value = "12";
+
+  $("export-btn").addEventListener("click", () => toggleExportPanel());
+  $("export-close").addEventListener("click", () => closeExportPanel());
+  minSelect.addEventListener("change", () => updateExportEstimate());
+  maxSelect.addEventListener("change", () => updateExportEstimate());
+  $("export-start").addEventListener("click", () => startExport());
+  if (state.config?.export?.max_tiles) {
+    $("export-limit").textContent = String(state.config.export.max_tiles);
+  }
+  renderExportSources();
+}
+
+function renderExportSources() {
+  const container = $("export-sources");
+  container.replaceChildren();
+  const candidates = state.sources.filter(
+    (source) =>
+      source.exportable !== false &&
+      ["base", "weather", "terrain"].includes(source.category) &&
+      source.type !== "pmtiles" &&
+      source.id !== "esri-terrain-clean"
+  );
+  const preferred = new Set(["eox-s2cloudless-2024", "gibs-clouds"]);
+  for (const source of candidates) {
+    const label = document.createElement("label");
+    const input = document.createElement("input");
+    input.type = "checkbox";
+    input.value = source.id;
+    input.checked = preferred.has(source.id);
+    input.addEventListener("change", () => updateExportEstimate());
+    const text = document.createElement("span");
+    text.textContent = source.name;
+    label.append(input, text);
+    container.append(label);
+  }
+}
+
+function toggleExportPanel(force) {
+  const panel = $("export-panel");
+  const open = typeof force === "boolean" ? force : panel.classList.contains("hidden");
+  if (!open) {
+    closeExportPanel();
+    return;
+  }
+  revealPanel(panel, "export-btn");
+  state.bookmarks?.close();
+  $("layer-panel").classList.remove("open");
+  $("layers-btn").setAttribute("aria-expanded", "false");
+  const bounds = state.map.getBounds();
+  const west = bounds.getWest();
+  const east = bounds.getEast();
+  if (west > east) {
+    toast("跨 180° 经线的区域暂不支持导出，请先缩小范围");
+    closeExportPanel();
+    return;
+  }
+  state.exportBbox = {
+    west,
+    south: bounds.getSouth(),
+    east,
+    north: bounds.getNorth(),
+  };
+  const current = Math.max(6, Math.min(15, Math.round(state.map.getZoom())));
+  $("export-min").value = String(current);
+  $("export-max").value = String(Math.min(15, current + 3));
+  $("export-bbox").textContent =
+    `${west.toFixed(3)}, ${bounds.getSouth().toFixed(3)} → ` +
+    `${east.toFixed(3)}, ${bounds.getNorth().toFixed(3)}`;
+  updateExportEstimate();
+}
+
+function closeExportPanel() {
+  $("export-panel").classList.add("hidden");
+  $("export-btn").classList.remove("active");
+  $("export-btn").setAttribute("aria-pressed", "false");
+}
+
+function revealPanel(panel, buttonId) {
+  panel.classList.remove("hidden");
+  const button = $(buttonId);
+  button.classList.add("active");
+  button.setAttribute("aria-pressed", "true");
+}
+
+function selectedExportSources() {
+  return [...document.querySelectorAll("#export-sources input:checked")].map(
+    (input) => input.value
+  );
+}
+
+function exportRequest() {
+  return {
+    ...state.exportBbox,
+    min_zoom: Number($("export-min").value),
+    max_zoom: Number($("export-max").value),
+    sources: selectedExportSources(),
+  };
+}
+
+let exportEstimateTimer = null;
+
+function updateExportEstimate() {
+  clearTimeout(exportEstimateTimer);
+  exportEstimateTimer = setTimeout(async () => {
+    const estimate = $("export-estimate");
+    const sources = selectedExportSources();
+    if (!sources.length) {
+      estimate.textContent = "至少选择一个数据源";
+      estimate.classList.add("bad");
+      return;
+    }
+    if (!$("export-min").value || !$("export-max").value) return;
+    if (Number($("export-min").value) > Number($("export-max").value)) {
+      estimate.textContent = "最小缩放不能大于最大缩放";
+      estimate.classList.add("bad");
+      return;
+    }
+    estimate.textContent = "正在估算…";
+    estimate.classList.remove("bad");
+    try {
+      const data = await sendJSON("/api/v1/export/estimate", "POST", exportRequest());
+      const parts = data.sources
+        .filter((item) => item.tiles)
+        .map((item) => `${item.name} ${item.tiles}`)
+        .join(" · ");
+      estimate.textContent = data.too_many
+        ? `共 ${data.total} 张，超过上限 ${data.max_tiles}；请缩小范围`
+        : `共 ${data.total} 张瓦片${parts ? `（${parts}）` : ""}`;
+      estimate.classList.toggle("bad", data.too_many || data.total === 0);
+    } catch (error) {
+      estimate.textContent = `估算失败：${error.message}`;
+      estimate.classList.add("bad");
+    }
+  }, 260);
+}
+
+async function startExport() {
+  const button = $("export-start");
+  const sources = selectedExportSources();
+  if (!state.exportBbox || !sources.length) {
+    toast("请先选择数据源");
+    return;
+  }
+  if (sources.length > 8) {
+    toast("最多同时选择 8 个数据源");
+    return;
+  }
+  button.disabled = true;
+  button.textContent = "正在创建任务…";
+  try {
+    const job = await sendJSON("/api/v1/export", "POST", exportRequest());
+    state.exportJob = job;
+    $("export-progress").classList.remove("hidden");
+    $("export-download").classList.add("hidden");
+    renderExportJob(job);
+    pollExport(job.id);
+  } catch (error) {
+    toast(`导出失败：${error.message}`);
+  } finally {
+    button.disabled = false;
+    button.textContent = "开始导出";
+  }
+}
+
+function renderExportJob(job) {
+  const total = job.total || 0;
+  const percent = total ? Math.min(100, (job.done / total) * 100) : 0;
+  $("export-bar").style.width = `${percent}%`;
+  $("export-status").textContent =
+    job.status === "done"
+      ? `完成：${job.done} 张${job.failed ? `，失败 ${job.failed} 张` : ""} · ${formatBytes(job.bytes)}`
+      : job.status === "error"
+        ? `失败：${job.error || "未知错误"}`
+        : `已抓取 ${job.done} / ${total} 张${job.failed ? ` · 失败 ${job.failed}` : ""}`;
+  const link = $("export-download");
+  if (job.status === "done") {
+    link.href = `/api/v1/export/${job.id}/download`;
+    link.classList.remove("hidden");
+  }
+}
+
+function pollExport(jobId) {
+  clearTimeout(state.exportTimer);
+  state.exportTimer = setTimeout(async () => {
+    try {
+      const job = await getJSON(`/api/v1/export/${jobId}`);
+      state.exportJob = job;
+      renderExportJob(job);
+      if (job.status === "running") {
+        pollExport(jobId);
+      } else if (job.status === "done") {
+        toast(`离线包已生成，共 ${job.done} 张瓦片`);
+      }
+    } catch (error) {
+      $("export-status").textContent = `查询失败：${error.message}`;
+    }
+  }, 700);
+}
+
+function bindShare() {
+  $("share-btn").addEventListener("click", copyViewLink);
+}
+
+async function copyViewLink() {
+  syncUrl();
+  const link = window.location.href;
+  try {
+    await navigator.clipboard.writeText(link);
+    toast("视角链接已复制");
+    return;
+  } catch {
+    /* 非安全上下文可能没有剪贴板权限，退回 execCommand */
+  }
+  const field = document.createElement("textarea");
+  field.value = link;
+  field.setAttribute("readonly", "");
+  field.style.position = "fixed";
+  field.style.opacity = "0";
+  document.body.append(field);
+  field.select();
+  let copied = false;
+  try {
+    copied = document.execCommand("copy");
+  } catch {
+    copied = false;
+  }
+  field.remove();
+  toast(copied ? "视角链接已复制" : link);
+}
+
+/** 把当前视角写回地址栏，复制链接或刷新都能复原。 */
+function syncUrl() {
+  if (!state.urlReady || !state.map) return;
+  const url = new URL(window.location.href);
+  const center = state.map.getCenter();
+  url.searchParams.set("lat", center.lat.toFixed(4));
+  url.searchParams.set("lon", center.lon.toFixed(4));
+  url.searchParams.set("zoom", state.map.getZoom().toFixed(2));
+  if (state.base) url.searchParams.set("base", state.base);
+  else url.searchParams.delete("base");
+  if (state.composite && state.baseExtras.size) {
+    url.searchParams.set("composite", "1");
+    url.searchParams.set("extras", [...state.baseExtras].join(","));
+  } else {
+    url.searchParams.delete("composite");
+    url.searchParams.delete("extras");
+  }
+  if (state.compare?.enabled && state.compareRight) {
+    url.searchParams.set("compare", state.compareRight);
+  } else if (state.comparePending) {
+    url.searchParams.set("compare", state.comparePending);
+  } else {
+    url.searchParams.delete("compare");
+  }
+  const layers = activeLayers();
+  if (layers.length) url.searchParams.set("layer", layers.join(","));
+  else url.searchParams.delete("layer");
+  if (state.labels) url.searchParams.delete("labels");
+  else url.searchParams.set("labels", "0");
+  if (state.terrain) url.searchParams.set("terrain", "1");
+  else url.searchParams.delete("terrain");
+  if (state.hillshade) url.searchParams.set("hillshade", "1");
+  else url.searchParams.delete("hillshade");
+  history.replaceState(null, "", url);
+}
+
+function activeLayers() {
+  const layers = [];
+  if (state.envActive.has("temperature")) layers.push("temperature");
+  if (state.envActive.has("airquality")) layers.push("airquality");
+  for (const id of [...state.weatherActive].sort()) layers.push(id);
+  if (state.streetview) layers.push("streetview");
+  if (state.weatherInspect) layers.push("weather");
+  return layers;
+}
+
+function initCompareUI() {
+  const toggle = $("compare-toggle");
+  const select = $("compare-select");
+  if (!toggle || !select) return;
+  const bases = state.sources.filter((source) => source.category === "base" && !source.group);
+  for (const source of bases) {
+    const option = document.createElement("option");
+    option.value = source.id;
+    option.textContent = source.name;
+    select.append(option);
+  }
+  const preferred = state.base === "esri-imagery" ? "osm" : "esri-imagery";
+  select.value = bases.some((source) => source.id === preferred) ? preferred : bases[0]?.id || "";
+
+  toggle.addEventListener("change", () => toggleCompare(toggle.checked, select.value));
+  select.addEventListener("change", () => {
+    if (state.compare?.enabled) {
+      state.compare.setRight(select.value);
+      state.compareRight = select.value;
+      syncUrl();
+    }
+  });
+
+  const param = new URLSearchParams(window.location.search).get("compare");
+  if (param && bases.some((source) => source.id === param)) {
+    toggle.checked = true;
+    select.value = param;
+    state.map.ready.then(() => toggleCompare(true, param));
+  }
+}
+
+function toggleCompare(enabled, rightId) {
+  const controls = $("compare-controls");
+  if (!enabled) {
+    state.compare?.disable();
+    state.compare = null;
+    state.compareRight = "";
+    state.comparePending = "";
+    controls.classList.add("hidden");
+    $("compare-toggle").checked = false;
+    syncUrl();
+    return;
+  }
+  if (state.composite) {
+    state.composite = false;
+    store.set("composite", false);
+    state.baseExtras.clear();
+    store.set("baseExtras", []);
+    $("composite-toggle").checked = false;
+    applyComposite();
+    renderBaseList();
+  }
+  if (!state.compare) {
+    state.compare = new CompareView({ map: state.map.map, sources: state.sources });
+  }
+  if (!state.compare.enable(rightId)) {
+    toast("该底图不支持卷帘对比");
+    $("compare-toggle").checked = false;
+    return;
+  }
+  state.compareRight = rightId;
+  state.comparePending = "";
+  $("compare-select").value = rightId;
+  controls.classList.remove("hidden");
+  syncUrl();
+}
+
+/* ------------------------------------------------------------------ */
 /* 图层                                                                */
 /* ------------------------------------------------------------------ */
 function glyph(icon) {
@@ -267,20 +868,43 @@ function glyph(icon) {
 }
 
 function applyDeepLink() {
-  const layer = new URLSearchParams(window.location.search).get("layer");
-  if (!layer) return;
-  const items = [
-    ...$$("#env-list .layer-item"),
-    ...$$("#streetview-list .layer-item"),
-  ];
-  const item = items.find((element) => element.dataset.id === layer);
-  if (!item) return;
-  item.click();
+  const raw = new URLSearchParams(window.location.search).get("layer");
+  if (!raw) return;
+  for (const name of raw
+    .split(",")
+    .map((item) => item.trim())
+    .filter(Boolean)) {
+    if (name === "radar") {
+      toggleRadar(true);
+      continue;
+    }
+    if (name === "streetview") {
+      if (!state.streetview) toggleStreetview();
+      continue;
+    }
+    if (name === "weather") {
+      if (!state.weatherInspect) $("weather-inspect-btn").click();
+      continue;
+    }
+    const id = name === "wind" ? "temperature" : name;
+    const items = [...$$("#env-list .layer-item"), ...$$("#weather-list .layer-item")];
+    items.find((element) => element.dataset.id === id)?.click();
+  }
 }
 
-function makeLayerItem(source, withSwitch) {
-  const item = document.createElement("div");
+function makeLayerItem(source, withSwitch, compact = true) {
+  const item = document.createElement(withSwitch && compact ? "button" : "div");
   item.className = "layer-item";
+  if (withSwitch && compact) {
+    item.type = "button";
+    item.classList.add("layer-tool");
+    item.setAttribute("aria-label", `${source.name}：${source.description || ""}`);
+    item.setAttribute("aria-pressed", "false");
+    item.dataset.tooltip = `${source.name} · ${source.description || ""}`;
+    item.innerHTML = toolIcon(source.id);
+    item.dataset.id = source.id;
+    return item;
+  }
   item.dataset.id = source.id;
 
   const icon = document.createElement("div");
@@ -344,15 +968,9 @@ function renderLayers() {
   const envSources = [
     {
       id: "temperature",
-      name: "气温热力图",
-      description: "2 米气温 · Open-Meteo",
+      name: "气温与风场",
+      description: "气温热力图和风场一起开启或关闭",
       icon: "temp",
-    },
-    {
-      id: "wind",
-      name: "风场流线",
-      description: "10 米风 · 动态流线",
-      icon: "wind",
     },
     {
       id: "airquality",
@@ -363,7 +981,7 @@ function renderLayers() {
   ];
   for (const env of envSources) {
     const item = makeLayerItem(env, true);
-    item.addEventListener("click", () => toggleEnv(env.id, item));
+    item.addEventListener("click", () => toggleEnv(env.id));
     envList.append(item);
   }
 
@@ -376,10 +994,9 @@ function renderBaseList() {
   const baseList = $("base-list");
   baseList.replaceChildren();
   const composite = state.composite;
-  for (const source of state.sources.filter((s) => s.category === "base")) {
-    const item = makeLayerItem(source, composite);
-    const selected =
-      source.id === state.base || (composite && state.baseExtras.has(source.id));
+  for (const source of state.sources.filter((s) => s.category === "base" && s.group !== "annual")) {
+    const item = makeLayerItem(source, composite, false);
+    const selected = source.id === state.base || (composite && state.baseExtras.has(source.id));
     if (selected) item.classList.add("active");
     item.addEventListener("click", () => {
       if (state.composite) toggleCompositeBase(source.id);
@@ -420,15 +1037,18 @@ function toggleCompositeBase(id) {
   renderBaseList();
   updateStatus();
   updateAttribution();
+  syncUrl();
 }
 
 async function selectBase(id) {
   state.base = id;
   store.set("base", id);
   await state.map.setBase(id);
+  state.yearTimeline?.setCurrent(id);
   renderBaseList();
   updateStatus();
   updateAttribution();
+  syncUrl();
 }
 
 async function toggleWeatherSource(id, item) {
@@ -444,34 +1064,65 @@ async function toggleWeatherSource(id, item) {
     await state.map.setWeatherOpacity(id, state.opacity);
   }
   updateAttribution();
+  syncUrl();
 }
 
-function toggleEnv(id, item) {
-  const active = state.envActive.has(id);
-  const kind = id === "airquality" ? "air" : id;
-  if (active) {
-    state.envActive.delete(id);
-    item.classList.remove("active");
-    if (kind === "wind") state.overlays?.setWind(false);
-    else state.overlays?.setKind(kind, false);
-  } else {
-    if (kind === "temperature" || kind === "air") {
-      const other = kind === "temperature" ? "airquality" : "temperature";
-      if (state.envActive.has(other)) {
-        state.envActive.delete(other);
-        $$("#env-list .layer-item").forEach((element) => {
-          if (element.dataset.id === other) element.classList.remove("active");
-        });
-      }
-      state.overlays?.setKind(kind, true);
-    } else {
-      state.overlays?.setWind(true);
-    }
-    state.envActive.add(id);
-    item.classList.add("active");
-  }
+function toggleEnv(id) {
+  const enabled = !state.envActive.has(id);
+  state.envActive.clear();
+  if (enabled) state.envActive.add(id);
+  state.overlays.setKind("temperature", enabled && id === "temperature");
+  state.overlays.setKind("air", enabled && id === "airquality");
+  state.overlays.setWind(enabled && id === "temperature");
+  $$("#env-list .layer-item").forEach((button) => {
+    button.classList.toggle("active", state.envActive.has(button.dataset.id));
+  });
+  syncToolbar();
   renderLegend();
   updateAttribution();
+  syncUrl();
+}
+
+function weatherMode() {
+  return state.weatherInspect || state.envActive.size > 0 || state.weatherActive.size > 0;
+}
+
+function hideWeather() {
+  ++state.requestId;
+  $("weather-card").classList.add("hidden");
+  $("weather-card").removeAttribute("aria-busy");
+}
+
+function syncToolbar() {
+  $("labels-btn").classList.toggle("active", state.labels);
+  $("weather-inspect-btn").classList.toggle("active", state.weatherInspect);
+  $$(".layer-tool").forEach((button) => {
+    button.setAttribute("aria-pressed", String(button.classList.contains("active")));
+  });
+  if (!weatherMode()) hideWeather();
+}
+
+function toolIcon(id) {
+  const paths = {
+    temperature:
+      '<path d="M10 14.5V5a2 2 0 0 1 4 0v9.5a4 4 0 1 1-4 0Z"/><path d="M12 8v9m5-9h4m-3 4h3"/>',
+    radar:
+      '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="m12 12 6-7M12 3v9h9"/>',
+    "gibs-clouds": '<path d="M6 18a5 5 0 1 1 1-10 6 6 0 0 1 11 2 4 4 0 0 1 0 8Z"/>',
+    airquality: '<path d="M3 8h12a3 3 0 1 0-3-3M3 12h16a3 3 0 1 1-3 3M3 16h6a3 3 0 1 1-3 3"/>',
+    streetview: '<path d="M3 7h4l2-3h6l2 3h4v13H3Z"/><circle cx="12" cy="13" r="4"/>',
+    labels: '<path d="m3 20 5-16 8 16M5 14h9m3-7h5m-3 0v13"/>',
+    weather:
+      '<circle cx="9" cy="9" r="4"/><path d="M9 1v2M1 9h2m1-5 2 2m9-2-2 2M7 20h11a4 4 0 0 0 0-8 5 5 0 0 0-9 3 3 3 0 0 0-2 5Z"/>',
+    base: '<path d="m12 3 10 5-10 5L2 8Zm-10 9 10 5 10-5M2 16l10 5 10-5"/>',
+    bookmarks:
+      '<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1L3.2 9.5l6.1-.9Z"/>',
+    terrain: '<path d="m3 20 6-11 4 7 3-5 5 9Z"/><path d="M14 9h.01"/>',
+    measure: '<path d="m4 17 13-13 3 3L7 20H4Z"/><path d="m13 8 3 3M9 12l2 2"/>',
+    export:
+      '<path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>',
+  };
+  return `<svg viewBox="0 0 24 24" aria-hidden="true">${paths[id] || paths.base}</svg>`;
 }
 
 function renderLegend() {
@@ -521,17 +1172,18 @@ function toggleStreetview() {
   $$("#streetview-list .layer-item").forEach((element) => {
     element.classList.toggle("active", state.streetview);
   });
-  $("streetview-btn").classList.toggle("active", state.streetview);
+  syncToolbar();
   if (state.streetview) {
     refreshStreetview();
   } else {
     state.svImages = [];
     state.svIndex = 0;
     state.map.clearStreetview();
-    $("sv-status").textContent = "KartaView · 未开启";
+    $("sv-status").textContent = "街景 · 未开启";
     closeStreetview();
   }
   updateAttribution();
+  syncUrl();
 }
 
 async function refreshStreetview() {
@@ -544,19 +1196,20 @@ async function refreshStreetview() {
     return;
   }
   const center = state.map.getCenter();
-  status.textContent = "正在查找 KartaView 街景…";
+  const providerName = state.svProvider === "mapillary" ? "Mapillary" : "KartaView";
+  status.textContent = `正在查找 ${providerName} 街景…`;
   try {
     const data = await getJSON(
-      `/api/v1/streetview?lat=${center.lat.toFixed(5)}&lon=${center.lon.toFixed(5)}&radius=500&limit=100`
+      `/api/v1/streetview?lat=${center.lat.toFixed(5)}&lon=${center.lon.toFixed(5)}` +
+        `&radius=500&limit=100&provider=${encodeURIComponent(state.svProvider)}`
     );
     if (!state.streetview) return;
     state.svImages = data.images || [];
     state.svFailed.clear();
     await state.map.setStreetview(state.svImages);
     if (state.svImages.length) {
-      status.textContent = `KartaView · ${state.svImages.length} 张 · 点击蓝点查看`;
-      const autoOpen =
-        new URLSearchParams(window.location.search).get("sv") === "1";
+      status.textContent = `${data.source || providerName} · ${state.svImages.length} 张 · 点击蓝点查看`;
+      const autoOpen = new URLSearchParams(window.location.search).get("sv") === "1";
       if (autoOpen && !state.svAutoOpened) {
         state.svAutoOpened = true;
         openStreetview(state.svImages[0].id);
@@ -575,7 +1228,7 @@ async function refreshStreetview() {
       status.append(demo);
     }
   } catch (error) {
-    if (state.streetview) status.textContent = "KartaView 接口暂时不可用，请稍后重试";
+    if (state.streetview) status.textContent = `${providerName} 接口暂时不可用，请稍后重试`;
     toast("街景加载失败，请稍后再试");
     console.error(error);
   }
@@ -589,41 +1242,89 @@ function openStreetview(id) {
   showStreetview();
 }
 
+function destroyStreetviewViewer() {
+  if (state.svViewer) {
+    try {
+      state.svViewer.destroy();
+    } catch {
+      /* 忽略 Pannellum 重复销毁 */
+    }
+    state.svViewer = null;
+  }
+  const pano = $("sv-pano");
+  if (pano) {
+    pano.classList.add("hidden");
+    pano.replaceChildren();
+  }
+  const image = $("sv-image");
+  if (image) {
+    image.onload = null;
+    image.onerror = null;
+  }
+}
+
 function showStreetview() {
   const image = state.svImages[state.svIndex];
   if (!image) return;
   const img = $("sv-image");
   const empty = $("sv-empty");
+  const pano = $("sv-pano");
+  destroyStreetviewViewer();
   img.classList.add("hidden");
-  empty.classList.remove("hidden");
-  empty.textContent = "正在加载街景图片…";
-  img.onload = () => {
-    img.classList.remove("hidden");
-    empty.classList.add("hidden");
-  };
-  img.onerror = () => {
-    img.classList.add("hidden");
-    empty.classList.remove("hidden");
-    state.svFailed.add(image.id);
-    const remaining = state.svImages.filter((item) => !state.svFailed.has(item.id));
-    if (remaining.length) {
-      empty.textContent = "这张照片已失效，正在切换下一张…";
-      const next = state.svImages.findIndex((item) => !state.svFailed.has(item.id));
-      state.svIndex = next;
-      setTimeout(() => {
-        if (!$("streetview-modal").classList.contains("hidden")) showStreetview();
-      }, 700);
-    } else {
-      empty.textContent = "当前区域没有可用的街景照片";
+  pano.classList.add("hidden");
+  empty.classList.add("hidden");
+  const url = `/api/v1/streetview/image/${encodeURIComponent(image.id)}`;
+
+  if (image.is_pano && window.pannellum) {
+    pano.classList.remove("hidden");
+    try {
+      state.svViewer = window.pannellum.viewer("sv-pano", {
+        type: "equirectangular",
+        panorama: url,
+        autoLoad: true,
+        showControls: false,
+        compass: false,
+        hfov: 100,
+        backgroundColor: [8, 14, 22],
+        strings: { loading: "正在加载全景…" },
+      });
+    } catch (error) {
+      console.error(error);
+      pano.classList.add("hidden");
+      img.src = url;
+      img.classList.remove("hidden");
     }
-  };
-  img.src = `/api/v1/streetview/image/${encodeURIComponent(image.id)}`;
+  } else {
+    empty.classList.remove("hidden");
+    empty.textContent = "正在加载街景图片…";
+    img.onload = () => {
+      img.classList.remove("hidden");
+      empty.classList.add("hidden");
+    };
+    img.onerror = () => {
+      img.classList.add("hidden");
+      empty.classList.remove("hidden");
+      state.svFailed.add(image.id);
+      const remaining = state.svImages.filter((item) => !state.svFailed.has(item.id));
+      if (remaining.length) {
+        empty.textContent = "这张照片已失效，正在切换下一张…";
+        const next = state.svImages.findIndex((item) => !state.svFailed.has(item.id));
+        state.svIndex = next;
+        setTimeout(() => {
+          if (!$("streetview-modal").classList.contains("hidden")) showStreetview();
+        }, 700);
+      } else {
+        empty.textContent = "当前区域没有可用的街景照片";
+      }
+    };
+    img.src = url;
+  }
+
   const bits = [
+    image.provider === "mapillary" ? "Mapillary" : "KartaView",
     image.captured ? image.captured.slice(0, 10) : null,
     image.is_pano ? "全景照片" : "街道照片",
-    image.heading !== null && image.heading !== undefined
-      ? `${Math.round(image.heading)}°`
-      : null,
+    image.heading !== null && image.heading !== undefined ? `${Math.round(image.heading)}°` : null,
     image.distance !== undefined ? `${Math.round(image.distance)} m` : null,
   ].filter(Boolean);
   $("sv-meta").textContent = bits.join(" · ") || "—";
@@ -632,6 +1333,7 @@ function showStreetview() {
 
 function closeStreetview() {
   $("streetview-modal").classList.add("hidden");
+  destroyStreetviewViewer();
   const img = $("sv-image");
   img.removeAttribute("src");
   img.classList.add("hidden");
@@ -652,6 +1354,7 @@ function stepStreetview(delta) {
 }
 
 function updateAttribution() {
+  syncToolbar();
   const parts = [];
   const baseIds = state.composite ? [state.base, ...state.baseExtras] : [state.base];
   for (const id of baseIds) {
@@ -659,6 +1362,21 @@ function updateAttribution() {
     if (source?.attribution && !parts.includes(source.attribution)) {
       parts.push(source.attribution);
     }
+  }
+  const embeddedBase = ["osm", "esri-street", "osm-hot", "esri-topo"].includes(state.base);
+  if (!state.labels) {
+    // 关闭标识后，街道栅格实际使用的是无标注替代源。
+    const cleanId = state.base === "esri-topo" ? "esri-terrain-clean" : "esri-light";
+    if (["osm", "esri-street", "osm-hot", "esri-topo"].includes(state.base)) {
+      const clean = state.sources.find((item) => item.id === cleanId);
+      if (clean?.attribution && !parts.includes(clean.attribution)) {
+        parts.push(clean.attribution);
+      }
+    }
+  }
+  const labelCredit = "© OpenMapTiles © OpenStreetMap contributors";
+  if (state.labels && !embeddedBase && !parts.includes(labelCredit)) {
+    parts.push(labelCredit);
   }
   for (const id of state.weatherActive) {
     if (id === "radar") {
@@ -670,6 +1388,7 @@ function updateAttribution() {
   }
   if (state.envActive.has("airquality")) parts.push("CAMS / Open-Meteo");
   else if (state.envActive.size) parts.push("Open-Meteo");
+  if (state.terrain || state.hillshade) parts.push("Mapzen / AWS Terrain Tiles");
   if (state.streetview) parts.push("KartaView contributors");
   $("attribution").textContent = parts.join(" · ");
 }
@@ -700,7 +1419,7 @@ async function loadRadarMeta() {
 
 async function toggleRadar(force) {
   const next = typeof force === "boolean" ? force : !state.radar.enabled;
-  const item = $('[data-id="radar"]');
+  const item = document.querySelector('[data-id="radar"]');
   if (!next) {
     state.radar.enabled = false;
     state.weatherActive.delete("radar");
@@ -709,6 +1428,7 @@ async function toggleRadar(force) {
     item?.classList.remove("active");
     await state.map.setRadarVisible(false);
     updateAttribution();
+    syncUrl();
     return;
   }
 
@@ -735,6 +1455,7 @@ async function toggleRadar(force) {
   );
   updateRadarStatus();
   updateAttribution();
+  syncUrl();
 }
 
 function updateRadarStatus() {
@@ -790,6 +1511,8 @@ function stopRadar() {
 /* 天气                                                                */
 /* ------------------------------------------------------------------ */
 async function loadWeather(lat, lon, label = "") {
+  if (!weatherMode()) return;
+  $("weather-card").classList.remove("hidden");
   const requestId = ++state.requestId;
   state.selected = { lat, lon };
   if (label) state.weatherLabel = label;
@@ -821,9 +1544,7 @@ async function loadWeather(lat, lon, label = "") {
 
 async function reverseName(lat, lon, requestId) {
   try {
-    const data = await getJSON(
-      `/api/v1/reverse?lat=${lat.toFixed(4)}&lon=${lon.toFixed(4)}`
-    );
+    const data = await getJSON(`/api/v1/reverse?lat=${lat.toFixed(4)}&lon=${lon.toFixed(4)}`);
     if (requestId !== state.requestId) return;
     state.weatherLabel = data.label || data.name || "";
     if (state.weatherLabel) $("wx-place").textContent = state.weatherLabel;
@@ -841,20 +1562,25 @@ function renderWeather(data, label) {
   const units = data.units || {};
   const today = (data.daily || [])[0] || {};
   const name =
-    label || state.weatherLabel || `${state.selected?.lat.toFixed(3)}, ${state.selected?.lon.toFixed(3)}`;
+    label ||
+    state.weatherLabel ||
+    `${state.selected?.lat.toFixed(3)}, ${state.selected?.lon.toFixed(3)}`;
   $("wx-place").textContent = name;
-  $("wx-sub").textContent = `${data.location?.timezone_abbreviation || data.location?.timezone || ""} · 更新于 ${(current.time || "").slice(11, 16) || "—"}`.replace(
-    /^ · /,
-    ""
-  );
+  $("wx-sub").textContent =
+    `${data.location?.timezone_abbreviation || data.location?.timezone || ""} · 更新于 ${(current.time || "").slice(11, 16) || "—"}`.replace(
+      /^ · /,
+      ""
+    );
   $("wx-icon").innerHTML = iconSvg(current.icon, current.is_day);
   $("wx-temp").textContent = current.temp === null ? "--" : Math.round(current.temp);
   $("wx-unit").textContent = units.temperature || "°C";
   $("wx-desc").textContent = current.label || "—";
-  $("wx-range").textContent = `最高 ${roundTemp(today.temp_max)} / 最低 ${roundTemp(today.temp_min)}`;
+  $("wx-range").textContent =
+    `最高 ${roundTemp(today.temp_max)} / 最低 ${roundTemp(today.temp_min)}`;
   $("wx-feels").textContent = `${roundTemp(current.feels)}`;
   $("wx-humidity").textContent = current.humidity === null ? "—" : `${current.humidity}%`;
-  $("wx-wind").textContent = `${current.wind_dir || ""} ${Math.round(current.wind || 0)} ${units.wind || ""}`.trim();
+  $("wx-wind").textContent =
+    `${current.wind_dir || ""} ${Math.round(current.wind || 0)} ${units.wind || ""}`.trim();
   $("wx-precip").textContent = `${current.precip ?? 0} ${units.precipitation || "mm"}`;
   $("wx-tz").textContent = data.location?.timezone_abbreviation || "";
 
@@ -961,7 +1687,8 @@ function renderSearchResults(results) {
     const title = document.createElement("strong");
     title.textContent = result.name || "未命名地点";
     const meta = document.createElement("span");
-    meta.textContent = [result.state, result.country].filter(Boolean).join(" · ") || result.label || "";
+    meta.textContent =
+      [result.state, result.country].filter(Boolean).join(" · ") || result.label || "";
     text.append(title, meta);
     const badge = document.createElement("span");
     badge.className = "badge";
@@ -1000,6 +1727,10 @@ function selectSearchResult(result) {
 /* ------------------------------------------------------------------ */
 function handleMapClick(lngLat) {
   if (Date.now() - state.svGuard < 350) return;
+  if (state.measure?.active) {
+    state.measure.addPoint(lngLat);
+    return;
+  }
   state.map.setMarker(lngLat.lat, lngLat.lng);
   state.weatherLabel = "";
   loadWeather(lngLat.lat, lngLat.lng, "");
@@ -1012,17 +1743,13 @@ function handleMoveEnd(center, zoom) {
     clearTimeout(state.svTimer);
     state.svTimer = setTimeout(() => refreshStreetview(), 350);
   }
-  if (state.pendingTarget) {
-    const fresh = Date.now() - state.pendingTarget.at < 4000;
-    state.pendingTarget = null;
-    if (fresh) return;
+  clearTimeout(state.shareTimer);
+  state.shareTimer = setTimeout(syncUrl, 240);
+  const freshTarget = Boolean(state.pendingTarget && Date.now() - state.pendingTarget.at < 4000);
+  state.pendingTarget = null;
+  if (!freshTarget) {
+    state.bookmarks?.recordVisit(center.lat, center.lng, zoom);
   }
-  if (!state.follow) return;
-  clearTimeout(state.followTimer);
-  state.followTimer = setTimeout(() => {
-    state.weatherLabel = "";
-    loadWeather(center.lat, center.lng, "");
-  }, 900);
 }
 
 function handleMouseMove(lngLat) {
@@ -1034,7 +1761,43 @@ function handleMouseMove(lngLat) {
 }
 
 function formatCoords(lat, lon) {
+  if (state.coordFormat === "dms") {
+    return `${dmsPart(lat, "lat")}, ${dmsPart(lon, "lon")}`;
+  }
+  if (state.coordFormat === "dm") {
+    return `${dmPart(lat, "lat")}, ${dmPart(lon, "lon")}`;
+  }
   return `${Math.abs(lat).toFixed(4)}°${lat >= 0 ? "N" : "S"}, ${Math.abs(lon).toFixed(4)}°${lon >= 0 ? "E" : "W"}`;
+}
+
+function dmsPart(value, axis) {
+  const hemisphere = axis === "lat" ? (value >= 0 ? "N" : "S") : value >= 0 ? "E" : "W";
+  const abs = Math.abs(value);
+  let degrees = Math.floor(abs);
+  const minutesFloat = (abs - degrees) * 60;
+  let minutes = Math.floor(minutesFloat);
+  let seconds = Math.round((minutesFloat - minutes) * 60);
+  if (seconds === 60) {
+    seconds = 0;
+    minutes += 1;
+  }
+  if (minutes === 60) {
+    minutes = 0;
+    degrees += 1;
+  }
+  return `${degrees}°${String(minutes).padStart(2, "0")}′${String(seconds).padStart(2, "0")}″${hemisphere}`;
+}
+
+function dmPart(value, axis) {
+  const hemisphere = axis === "lat" ? (value >= 0 ? "N" : "S") : value >= 0 ? "E" : "W";
+  const abs = Math.abs(value);
+  let degrees = Math.floor(abs);
+  let minutes = (abs - degrees) * 60;
+  if (minutes >= 60) {
+    degrees += 1;
+    minutes -= 60;
+  }
+  return `${degrees}°${minutes.toFixed(3)}′${hemisphere}`;
 }
 
 function updateStatus() {
@@ -1044,27 +1807,40 @@ function updateStatus() {
   $("status-zoom").textContent = `z ${state.map.getZoom().toFixed(1)}`;
   const base = state.sources.find((s) => s.id === state.base);
   const extraCount = state.composite ? state.baseExtras.size : 0;
-  $("status-source").textContent = base
-    ? `${base.name}${extraCount ? ` +${extraCount}` : ""}`
-    : "";
+  $("status-source").textContent = base ? `${base.name}${extraCount ? ` +${extraCount}` : ""}` : "";
 }
 
-async function loadHealth() {
+function scheduleHealthCheck(delay = 800) {
+  const started = Date.now();
+  const check = () => {
+    const map = state.map?.map;
+    const loaded = map && typeof map.areTilesLoaded === "function" ? map.areTilesLoaded() : true;
+    if (loaded || Date.now() - started > 8000) {
+      loadHealth({ silent: true });
+      return;
+    }
+    setTimeout(check, 400);
+  };
+  setTimeout(check, delay);
+}
+
+async function loadHealth({ silent = false } = {}) {
+  if (!state.healthPanel) return;
+  await state.healthPanel.refresh({ silent });
+  updateHealthBadge();
+}
+
+function updateHealthBadge() {
   const el = $("status-health");
-  try {
-    const data = await getJSON("/api/v1/health");
-    const sources = data.sources || [];
-    const ok = sources.filter((s) => s.ok).length;
-    el.className = `health ${ok === sources.length ? "ok" : ok > 0 ? "" : "bad"}`;
-    el.innerHTML = `<i></i>${ok}/${sources.length} 源可用`;
-    const bad = sources.filter((s) => !s.ok);
-    el.title = bad.length
-      ? `不可用：${bad.map((s) => s.id).join(", ")}`
-      : "所有数据源正常";
-  } catch {
+  const summary = state.healthPanel?.summary();
+  if (!summary) {
     el.className = "health bad";
     el.innerHTML = "<i></i>健康检查失败";
+    return;
   }
+  el.className = `health ${summary.ok === summary.total ? "ok" : summary.ok > 0 ? "" : "bad"}`;
+  el.innerHTML = `<i></i>${summary.ok}/${summary.total} 源可用`;
+  el.title = "点击查看数据源健康状态";
 }
 
 /* ------------------------------------------------------------------ */
@@ -1090,7 +1866,7 @@ function setUnits(units) {
   syncUnitButtons();
   state.overlays?.setUnits(units);
   renderLegend();
-  if (state.selected) {
+  if (state.selected && !$("weather-card").classList.contains("hidden")) {
     loadWeather(state.selected.lat, state.selected.lon, state.weatherLabel);
   }
 }
@@ -1099,10 +1875,106 @@ async function loadStats() {
   const info = $("cache-info");
   info.textContent = "正在读取…";
   try {
-    const data = await getJSON("/api/v1/stats");
-    info.textContent = `已缓存 ${data.total_tiles} 张瓦片 · ${formatBytes(data.total_bytes)}`;
-  } catch {
+    const data = await getJSON("/api/v1/cache");
+    renderCachePanel(data);
+  } catch (error) {
     info.textContent = "缓存信息读取失败";
+    console.error(error);
+  }
+}
+
+function renderCachePanel(data) {
+  $("cache-info").textContent =
+    `${data.total_tiles || 0} 张 · ${formatBytes(data.total_disk_bytes || 0)}` +
+    ` / 预算 ${data.budget_mb || 0} MB`;
+  $("cache-budget").value = String(data.budget_mb || 0);
+  $("cache-dir").textContent = `数据目录：${data.data_dir || "—"}`;
+
+  const list = $("cache-list");
+  list.replaceChildren();
+  const entries = data.sources || [];
+  if (!entries.length) {
+    const empty = document.createElement("p");
+    empty.className = "hint";
+    empty.textContent = "还没有缓存任何瓦片。";
+    list.append(empty);
+    return;
+  }
+  const max = Math.max(...entries.map((entry) => entry.disk_bytes || 0), 1);
+  for (const entry of entries.slice(0, 40)) {
+    const row = document.createElement("div");
+    row.className = "cache-row";
+    const head = document.createElement("div");
+    head.className = "cache-row-head";
+    const name = document.createElement("strong");
+    name.textContent = entry.key;
+    const size = document.createElement("span");
+    size.textContent = `${entry.tiles} 张 · ${formatBytes(entry.disk_bytes)}`;
+    const clear = document.createElement("button");
+    clear.type = "button";
+    clear.className = "ghost-btn tiny danger";
+    clear.dataset.clear = entry.key;
+    clear.textContent = "清空";
+    head.append(name, size, clear);
+    const bar = document.createElement("div");
+    bar.className = "cache-bar";
+    const fill = document.createElement("i");
+    fill.style.width = `${Math.max(2, (entry.disk_bytes / max) * 100)}%`;
+    bar.append(fill);
+    row.append(head, bar);
+    list.append(row);
+  }
+  if (entries.length > 40) {
+    const more = document.createElement("p");
+    more.className = "hint";
+    more.textContent = `另有 ${entries.length - 40} 个缓存文件未列出。`;
+    list.append(more);
+  }
+}
+
+async function applyCacheBudget() {
+  const mb = Math.round(Number($("cache-budget").value));
+  if (!Number.isFinite(mb) || mb < 64) {
+    toast("缓存预算至少 64 MB");
+    return;
+  }
+  try {
+    await sendJSON("/api/v1/cache/budget", "PUT", { mb });
+    toast(`缓存预算已设为 ${mb} MB`);
+    await loadStats();
+  } catch (error) {
+    toast(`保存失败：${error.message}`);
+  }
+}
+
+async function openCacheDir() {
+  try {
+    const data = await sendJSON("/api/v1/cache/open", "POST");
+    toast(`已打开 ${data.path}`);
+  } catch (error) {
+    toast(`无法打开目录：${error.message}`);
+  }
+}
+
+async function clearCache(key) {
+  if (window.confirm && !window.confirm(`清空缓存 ${key}？`)) return;
+  try {
+    const data = await sendJSON(`/api/v1/cache/${encodeURIComponent(key)}`, "DELETE");
+    toast(`已释放 ${formatBytes(data.freed_bytes)}`);
+    await loadStats();
+  } catch (error) {
+    toast(`清空失败：${error.message}`);
+  }
+}
+
+async function clearAllCache() {
+  if (window.confirm && !window.confirm("清空全部瓦片缓存？")) return;
+  try {
+    const data = await sendJSON("/api/v1/cache", "DELETE");
+    toast(`已释放 ${formatBytes(data.freed_bytes)}`);
+    await loadStats();
+  } catch (error) {
+    toast(`清空失败：${error.message}`);
   }
 }
 
@@ -1121,7 +1993,7 @@ function formatBytes(bytes) {
 function openSettings() {
   $("settings-modal").classList.remove("hidden");
   $("theme-select").value = state.theme;
-  $("follow-toggle").checked = state.follow;
+
   $("speed-select").value = state.speed;
   loadStats();
 }
@@ -1141,13 +2013,108 @@ function toast(message) {
   toast._timer = setTimeout(() => el.classList.add("hidden"), 3200);
 }
 
-function randomPlace() {
-  const lat = -55 + Math.random() * 125;
-  const lon = -180 + Math.random() * 360;
-  state.weatherLabel = "";
-  state.map.setMarker(lat, lon);
-  state.map.flyTo(lat, lon, 5);
-  loadWeather(lat, lon, "");
+let landPromise = null;
+let citiesPromise = null;
+
+function loadLand() {
+  if (!landPromise) {
+    landPromise = fetchJSONWithTimeout("/static/data/land.geojson").catch((error) => {
+      landPromise = null;
+      throw error;
+    });
+  }
+  return landPromise;
+}
+
+function loadCities() {
+  if (!citiesPromise) {
+    citiesPromise = fetchJSONWithTimeout("/static/data/cities.json").catch((error) => {
+      citiesPromise = null;
+      throw error;
+    });
+  }
+  return citiesPromise;
+}
+
+function pointInRing(lon, lat, ring) {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i, i += 1) {
+    const [xi, yi] = ring[i];
+    const [xj, yj] = ring[j];
+    if (yi > lat !== yj > lat && lon < ((xj - xi) * (lat - yi)) / (yj - yi) + xi) {
+      inside = !inside;
+    }
+  }
+  return inside;
+}
+
+function pointInPolygon(lon, lat, polygon) {
+  if (!pointInRing(lon, lat, polygon[0])) return false;
+  for (let i = 1; i < polygon.length; i += 1) {
+    if (pointInRing(lon, lat, polygon[i])) return false;
+  }
+  return true;
+}
+
+function pointInGeometry(lon, lat, geometry) {
+  if (geometry.type === "Polygon") return pointInPolygon(lon, lat, geometry.coordinates);
+  if (geometry.type === "MultiPolygon") {
+    return geometry.coordinates.some((polygon) => pointInPolygon(lon, lat, polygon));
+  }
+  return false;
+}
+
+async function randomLand() {
+  const data = await loadLand();
+  for (let attempt = 0; attempt < 400; attempt += 1) {
+    const lat = -58 + Math.random() * 140;
+    const lon = -180 + Math.random() * 360;
+    if (data.features.some((feature) => pointInGeometry(lon, lat, feature.geometry))) {
+      return { lat, lon, zoom: 5 };
+    }
+  }
+  return null;
+}
+
+async function randomCity() {
+  const cities = await loadCities();
+  if (!cities.length) return null;
+  const city = cities[Math.floor(Math.random() * cities.length)];
+  return { lat: city.lat, lon: city.lon, zoom: 9, name: city.name };
+}
+
+async function randomPlace() {
+  const map = await waitForMap();
+  await Promise.race([map.ready, new Promise((resolve) => setTimeout(resolve, 4000))]);
+  let target = null;
+  if (state.randomMode === "city") {
+    try {
+      target = await randomCity();
+    } catch (error) {
+      toast(
+        error?.name === "AbortError"
+          ? "城市数据加载超时，改为随机任意地点"
+          : "城市数据加载失败，改为随机任意地点"
+      );
+    }
+  } else if (state.randomMode === "land") {
+    try {
+      target = await randomLand();
+    } catch (error) {
+      toast(
+        error?.name === "AbortError"
+          ? "陆地数据加载超时，改为随机任意地点"
+          : "陆地数据加载失败，改为随机任意地点"
+      );
+    }
+  }
+  if (!target) {
+    target = { lat: -55 + Math.random() * 125, lon: -180 + Math.random() * 360, zoom: 5 };
+  }
+  state.weatherLabel = target.name || "";
+  map.setMarker(target.lat, target.lon);
+  map.flyTo(target.lat, target.lon, target.zoom || 5);
+  loadWeather(target.lat, target.lon, target.name || "");
 }
 
 async function getJSON(url) {
@@ -1165,10 +2132,31 @@ async function getJSON(url) {
   return response.json();
 }
 
+async function sendJSON(url, method, body) {
+  const response = await fetch(url, {
+    method,
+    headers: body ? { "Content-Type": "application/json" } : undefined,
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  if (!response.ok) {
+    let message = `HTTP ${response.status}`;
+    try {
+      const payload = await response.json();
+      message = payload.detail || payload.message || message;
+    } catch {
+      /* 忽略非 JSON 错误体 */
+    }
+    throw new Error(message);
+  }
+  return response.status === 204 ? null : response.json();
+}
+
 /* ------------------------------------------------------------------ */
 /* 事件绑定                                                            */
 /* ------------------------------------------------------------------ */
 function bindStaticUI() {
+  bindRandomControls();
+
   $("search-form").addEventListener("submit", (event) => {
     event.preventDefault();
     const query = $("search-input").value;
@@ -1216,7 +2204,19 @@ function bindStaticUI() {
     button.addEventListener("click", () => setUnits(button.dataset.unit));
   });
 
-  $("streetview-btn").addEventListener("click", () => toggleStreetview());
+  $("labels-btn").addEventListener("click", () => {
+    state.labels = !state.labels;
+    store.set("labels", state.labels);
+    state.map.setLabels(state.labels);
+    syncToolbar();
+    updateAttribution();
+  });
+  $("weather-inspect-btn").addEventListener("click", () => {
+    state.weatherInspect = !state.weatherInspect;
+    syncToolbar();
+    if (state.weatherInspect) toast("点击地图或搜索并选择城市，查看当地天气");
+  });
+  $("wx-close").addEventListener("click", hideWeather);
   $("sv-close").addEventListener("click", closeStreetview);
   $("sv-prev").addEventListener("click", () => stepStreetview(-1));
   $("sv-next").addEventListener("click", () => stepStreetview(1));
@@ -1234,10 +2234,6 @@ function bindStaticUI() {
     if (event.target === $("settings-modal")) closeSettings();
   });
   $("theme-select").addEventListener("change", (event) => applyTheme(event.target.value));
-  $("follow-toggle").addEventListener("change", (event) => {
-    state.follow = event.target.checked;
-    store.set("follow", state.follow);
-  });
   $("speed-select").addEventListener("change", (event) => {
     state.speed = event.target.value;
     store.set("speed", state.speed);
@@ -1247,6 +2243,13 @@ function bindStaticUI() {
     }
   });
   $("cache-refresh").addEventListener("click", loadStats);
+  $("cache-apply").addEventListener("click", applyCacheBudget);
+  $("cache-open").addEventListener("click", openCacheDir);
+  $("cache-clear").addEventListener("click", clearAllCache);
+  $("cache-list").addEventListener("click", (event) => {
+    const button = event.target.closest("[data-clear]");
+    if (button) clearCache(button.dataset.clear);
+  });
   $("wx-refresh").addEventListener("click", () => {
     if (state.selected) {
       loadWeather(state.selected.lat, state.selected.lon, state.weatherLabel);
@@ -1254,15 +2257,22 @@ function bindStaticUI() {
   });
 
   $("layers-btn").addEventListener("click", () => {
-    $("layer-panel").classList.toggle("open");
+    const open = $("layer-panel").classList.toggle("open");
+    $("layers-btn").setAttribute("aria-expanded", String(open));
+    if (open) {
+      state.bookmarks?.close();
+      closeExportPanel();
+    }
   });
   $("close-layers").addEventListener("click", () => {
     $("layer-panel").classList.remove("open");
+    $("layers-btn").setAttribute("aria-expanded", "false");
   });
 
   $("composite-toggle").addEventListener("change", (event) => {
     state.composite = event.target.checked;
     store.set("composite", state.composite);
+    if (state.composite) toggleCompare(false);
     if (!state.composite) {
       state.baseExtras.clear();
       store.set("baseExtras", []);
@@ -1271,6 +2281,7 @@ function bindStaticUI() {
     renderBaseList();
     updateStatus();
     updateAttribution();
+    syncUrl();
   });
 
   $("composite-opacity").addEventListener("input", (event) => {
@@ -1302,11 +2313,21 @@ function bindStaticUI() {
   });
   $("timeline-close").addEventListener("click", () => toggleRadar(false));
 
-  $("health")?.addEventListener("click", loadHealth);
-
   document.addEventListener("keydown", (event) => {
     const tag = event.target.tagName;
     const typing = ["INPUT", "TEXTAREA", "SELECT"].includes(tag);
+    if (!typing && !$("streetview-modal").classList.contains("hidden")) {
+      if (event.key === "ArrowLeft") {
+        event.preventDefault();
+        stepStreetview(-1);
+        return;
+      }
+      if (event.key === "ArrowRight") {
+        event.preventDefault();
+        stepStreetview(1);
+        return;
+      }
+    }
     if (event.key === "/" && !typing) {
       event.preventDefault();
       $("search-input").focus();
@@ -1314,16 +2335,90 @@ function bindStaticUI() {
       hideSearch();
       closeSettings();
       closeStreetview();
+      hideWeather();
+      state.bookmarks?.close();
+      state.healthPanel?.close();
+      state.measure?.disable();
+      closeExportPanel();
       $("layer-panel").classList.remove("open");
+      $("layers-btn").setAttribute("aria-expanded", "false");
     } else if ((event.key === "r" || event.key === "R") && !typing) {
-      randomPlace();
+      void randomPlace();
     }
   });
 }
 
+function bindRandomControls() {
+  const randomSelect = $("random-mode");
+  const randomQuick = $("random-mode-quick");
+  const applyRandomMode = (mode) => {
+    state.randomMode = mode;
+    store.set("randomMode", mode);
+    if (randomSelect) randomSelect.value = mode;
+    if (randomQuick) randomQuick.value = mode;
+  };
+  if (randomSelect) {
+    randomSelect.value = state.randomMode;
+    randomSelect.addEventListener("change", () => applyRandomMode(randomSelect.value));
+  }
+  if (randomQuick) {
+    randomQuick.value = state.randomMode;
+    randomQuick.addEventListener("change", () => applyRandomMode(randomQuick.value));
+  }
+  $("random-btn").addEventListener("click", () => {
+    void performRandomPlace();
+  });
+}
+
+async function performRandomPlace() {
+  const button = $("random-btn");
+  if (button.dataset.busy === "1") return;
+  button.dataset.busy = "1";
+  const mapLoaded =
+    state.map && typeof state.map.map.loaded === "function"
+      ? state.map.map.loaded()
+      : Boolean(state.map);
+  if (!mapLoaded) toast("地图正在准备，马上随机传送…");
+  try {
+    await randomPlace();
+  } catch (error) {
+    console.error(error);
+    toast(`随机传送失败：${error.message || error}`);
+  } finally {
+    delete button.dataset.busy;
+  }
+}
+
+function waitForMap(timeout = 8000) {
+  if (state.map) return Promise.resolve(state.map);
+  return new Promise((resolve, reject) => {
+    const started = Date.now();
+    const timer = setInterval(() => {
+      if (state.map) {
+        clearInterval(timer);
+        resolve(state.map);
+      } else if (Date.now() - started > timeout) {
+        clearInterval(timer);
+        reject(new Error("地图尚未就绪"));
+      }
+    }, 50);
+  });
+}
+
+function fetchJSONWithTimeout(url, timeout = 3500) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeout);
+  return fetch(url, { signal: controller.signal })
+    .then((response) => {
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      return response.json();
+    })
+    .finally(() => clearTimeout(timer));
+}
+
 function bindMapUI() {
   const health = $("status-health");
-  health.addEventListener("click", loadHealth);
+  health.addEventListener("click", () => state.healthPanel?.toggle());
   health.style.pointerEvents = "auto";
   health.style.cursor = "pointer";
 }

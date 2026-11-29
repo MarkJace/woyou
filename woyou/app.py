@@ -6,21 +6,25 @@ import asyncio
 import logging
 import time
 from contextlib import asynccontextmanager
-from pathlib import Path
+from datetime import UTC, datetime
 from typing import Any
 
 import httpx
 from fastapi import FastAPI, HTTPException, Query, Request
-from fastapi.responses import HTMLResponse, JSONResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from . import __app_name__, __version__
+from .api.bookmarks import router as bookmarks_router
+from .api.cache import router as cache_router
+from .api.export import router as export_router
 from .config import PACKAGE_DIR, Settings, get_settings
 from .db import Database
 from .providers import geocode, grid, radar, streetview, weather
 from .sources import Source, load_sources
 from .tiles.cache import CacheManager
+from .tiles.pmtiles import close_archives
 from .tiles.proxy import probe_source
 from .tiles.proxy import router as tiles_router
 
@@ -32,6 +36,12 @@ STREETVIEW_HEADERS = {
         "(KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36 Edg/142.0.0.0"
     ),
     "Referer": "https://kartaview.org/",
+    "Accept": "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
+}
+
+MAPILLARY_HEADERS = {
+    "User-Agent": STREETVIEW_HEADERS["User-Agent"],
+    "Referer": "https://www.mapillary.com/",
     "Accept": "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
 }
 
@@ -68,8 +78,19 @@ async def lifespan(app: FastAPI):
     settings.tile_dir.mkdir(parents=True, exist_ok=True)
 
     app.state.db = Database(settings.db_path)
+    budget_mb = app.state.db.get_setting("cache_max_mb", settings.cache_max_mb)
+    try:
+        budget_mb = max(64, int(budget_mb))
+    except (TypeError, ValueError):
+        budget_mb = settings.cache_max_mb
+    app.state.cache_budget_mb = budget_mb
     app.state.registry = load_sources()
-    app.state.caches = CacheManager(settings.tile_dir, settings.cache_max_mb * 1024 * 1024)
+    app.state.caches = CacheManager(settings.tile_dir, budget_mb * 1024 * 1024)
+    removed = app.state.caches.cleanup_expired(days=3)
+    if removed:
+        log.info("已清理过期瓦片缓存：%s", ", ".join(removed))
+    app.state.caches.enforce_budget()
+    app.state.db.prune_search_cache()
     app.state.http = httpx.AsyncClient(
         timeout=httpx.Timeout(settings.request_timeout, connect=6.0),
         limits=httpx.Limits(max_connections=32, max_keepalive_connections=16),
@@ -91,6 +112,7 @@ async def lifespan(app: FastAPI):
     try:
         yield
     finally:
+        close_archives()
         await app.state.http.aclose()
 
 
@@ -110,6 +132,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     application.state.templates = Jinja2Templates(directory=str(PACKAGE_DIR / "templates"))
     application.include_router(tiles_router)
+    application.include_router(bookmarks_router)
+    application.include_router(cache_router)
+    application.include_router(export_router)
 
     @application.get("/", response_class=HTMLResponse)
     async def index(request: Request) -> HTMLResponse:
@@ -117,6 +142,25 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             request=request,
             name="index.html",
             context={"app_name": __app_name__, "version": __version__},
+        )
+
+    @application.get("/manifest.webmanifest")
+    async def manifest() -> FileResponse:
+        return FileResponse(
+            PACKAGE_DIR / "static" / "manifest.webmanifest",
+            media_type="application/manifest+json",
+            headers={"Cache-Control": "public, max-age=3600"},
+        )
+
+    @application.get("/sw.js")
+    async def service_worker() -> FileResponse:
+        return FileResponse(
+            PACKAGE_DIR / "static" / "sw.js",
+            media_type="application/javascript",
+            headers={
+                "Service-Worker-Allowed": "/",
+                "Cache-Control": "no-cache",
+            },
         )
 
     @application.get("/healthz")
@@ -137,7 +181,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "units": "metric",
             "sources": [source.public() for source in registry.values() if source.enabled],
             "weather": {"provider": "Open-Meteo", "radar": "RainViewer"},
-            "cache": {"max_mb": settings.cache_max_mb},
+            "export": {"max_tiles": settings.export_max_tiles},
+            "streetview": {
+                "providers": ["kartaview"]
+                + (["mapillary"] if settings.mapillary_token else []),
+                "default": "kartaview",
+            },
+            "cache": {
+                "max_mb": round(
+                    request.app.state.caches.budget_bytes / (1024 * 1024)
+                )
+            },
         }
 
     @application.get("/api/v1/sources")
@@ -228,15 +282,27 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         lon: float = Query(..., ge=-180, le=180),
         radius: int = Query(500, ge=50, le=500),
         limit: int = Query(100, ge=1, le=200),
+        provider: str = Query("kartaview", pattern="^(kartaview|mapillary)$"),
     ) -> dict:
-        key = (round(lat, 3), round(lon, 3), radius, limit)
+        key = (provider, round(lat, 3), round(lon, 3), radius, limit)
         cached = request.app.state.streetview_cache.get(key)
         if cached is not None:
             return cached
         try:
-            data = await streetview.fetch_streetview(
-                request.app.state.http, lat, lon, radius, limit
-            )
+            if provider == "mapillary":
+                token = request.app.state.settings.mapillary_token
+                if not token:
+                    raise HTTPException(
+                        status_code=400,
+                        detail="未配置 Mapillary token（设置 WOYOU_MAPILLARY_TOKEN）",
+                    )
+                data = await streetview.fetch_mapillary(
+                    request.app.state.http, token, lat, lon, radius, limit
+                )
+            else:
+                data = await streetview.fetch_streetview(
+                    request.app.state.http, lat, lon, radius, limit
+                )
         except (httpx.HTTPError, ValueError) as exc:
             log.warning("街景请求失败：%s", exc)
             raise HTTPException(status_code=502, detail="街景服务暂时不可用") from exc
@@ -267,11 +333,20 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         urls = []
         if image:
             urls = [image.get("image"), image.get("image_fallback"), image.get("thumb")]
+        provider = (image or {}).get("provider", "kartaview")
         if not urls:
             try:
-                urls = await streetview.image_urls(request.app.state.http, image_id)
+                if provider == "mapillary":
+                    token = request.app.state.settings.mapillary_token
+                    if token:
+                        urls = await streetview.mapillary_image_urls(
+                            request.app.state.http, token, image_id
+                        )
+                else:
+                    urls = await streetview.image_urls(request.app.state.http, image_id)
             except (httpx.HTTPError, ValueError):
                 urls = []
+        image_headers = MAPILLARY_HEADERS if provider == "mapillary" else STREETVIEW_HEADERS
 
         for url in urls:
             if not url:
@@ -279,7 +354,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             try:
                 response = await request.app.state.http.get(
                     url,
-                    headers=STREETVIEW_HEADERS,
+                    headers=image_headers,
                     timeout=15.0,
                 )
             except httpx.HTTPError:
@@ -338,21 +413,74 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             }
 
     @application.get("/api/v1/health")
-    async def api_health(request: Request) -> dict:
+    async def api_health(
+        request: Request, refresh: bool = Query(False)
+    ) -> dict:
+        state = request.app.state
         now = time.time()
-        if now - request.app.state.health_checked_at < 60 and request.app.state.health:
-            return {"sources": list(request.app.state.health.values())}
-        registry: dict[str, Source] = request.app.state.registry
-        client: httpx.AsyncClient = request.app.state.http
-        results = await asyncio.gather(
-            *(probe_source(client, source) for source in registry.values())
-        )
-        db: Database = request.app.state.db
-        for item in results:
-            request.app.state.health[item["id"]] = item
-            db.upsert_health(item["id"], item["ok"], item.get("latency_ms"), item.get("error"))
-        request.app.state.health_checked_at = now
-        return {"sources": results}
+        if refresh or now - state.health_checked_at >= 60 or not state.health:
+            registry: dict[str, Source] = state.registry
+            client: httpx.AsyncClient = state.http
+            # 年度影像共用同一套服务，逐年份探测只会拖慢健康检查。
+            sources = [source for source in registry.values() if not source.group]
+            results = await asyncio.gather(
+                *(
+                    probe_source(
+                        client,
+                        source,
+                        state.settings.user_agent,
+                        data_dir=state.settings.data_dir,
+                    )
+                    for source in sources
+                ),
+                return_exceptions=True,
+            )
+            db: Database = state.db
+            for source, item in zip(sources, results):
+                if isinstance(item, BaseException):
+                    item = {
+                        "id": source.id,
+                        "ok": False,
+                        "latency_ms": None,
+                        "error": type(item).__name__,
+                    }
+                state.health[item["id"]] = item
+                db.upsert_health(
+                    item["id"], item["ok"], item.get("latency_ms"), item.get("error")
+                )
+            state.health_checked_at = now
+
+        entries: list[dict[str, Any]] = []
+        for source in state.registry.values():
+            if source.group == "annual":
+                continue
+            item = state.health.get(source.id) or {}
+            entries.append(
+                {
+                    "id": source.id,
+                    "name": source.name,
+                    "category": source.category,
+                    "group": source.group,
+                    "internal": source.category == "reference" or not source.enabled,
+                    "ok": bool(item.get("ok")),
+                    "latency_ms": item.get("latency_ms"),
+                    "error": item.get("error"),
+                    "checked_at": datetime.fromtimestamp(
+                        state.health_checked_at, UTC
+                    ).isoformat(timespec="seconds"),
+                }
+            )
+        visible = [entry for entry in entries if not entry["internal"]]
+        return {
+            "checked_at": datetime.fromtimestamp(
+                state.health_checked_at, UTC
+            ).isoformat(timespec="seconds"),
+            "summary": {
+                "ok": sum(1 for entry in visible if entry["ok"]),
+                "total": len(visible),
+            },
+            "sources": entries,
+        }
 
     @application.get("/api/v1/stats")
     async def api_stats(request: Request) -> dict:
