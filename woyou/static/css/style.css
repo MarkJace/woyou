@@ -759,6 +759,209 @@ button {
   color: var(--accent);
 }
 
+/* ---------- wonders ---------- */
+.wonder-panel {
+  position: absolute;
+  right: 14px;
+  bottom: 38px;
+  z-index: 16;
+  width: 372px;
+  max-height: calc(100vh - 128px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.wonder-hero {
+  position: relative;
+  flex: none;
+  height: 190px;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 25% 18%, rgba(255, 255, 255, 0.24), transparent 42%),
+    linear-gradient(135deg, #17463d 0%, #2f7d68 56%, #b08b61 100%);
+}
+.wonder-panel.manmade .wonder-hero {
+  background:
+    radial-gradient(circle at 25% 18%, rgba(255, 255, 255, 0.24), transparent 42%),
+    linear-gradient(135deg, #4a2d1a 0%, #a25f27 58%, #d9a35c 100%);
+}
+.wonder-hero img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.wonder-hero-fallback {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: rgba(255, 255, 255, 0.9);
+}
+.wonder-hero-fallback span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 66px;
+  height: 66px;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  border-radius: 50%;
+  font-size: 28px;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.3);
+}
+.wonder-close {
+  position: absolute;
+  top: 9px;
+  right: 9px;
+  z-index: 2;
+  background: rgba(0, 0, 0, 0.38);
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.28);
+}
+.wonder-close:hover {
+  background: rgba(0, 0, 0, 0.62);
+}
+.wonder-badge {
+  position: absolute;
+  left: 12px;
+  bottom: 10px;
+  z-index: 2;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.46);
+  color: rgba(255, 255, 255, 0.94);
+  font-size: 9.5px;
+  letter-spacing: 0.06em;
+}
+.wonder-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 13px 16px 14px;
+}
+.wonder-kicker {
+  color: #2f9e73;
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.wonder-panel.manmade .wonder-kicker {
+  color: #d9862f;
+}
+.wonder-body h2 {
+  margin: 2px 0 3px;
+  font-size: 21px;
+  font-weight: 650;
+  line-height: 1.2;
+}
+.wonder-sub {
+  margin: 0;
+  color: var(--muted);
+  font-size: 10.5px;
+  line-height: 1.5;
+}
+.wonder-desc {
+  margin: 10px 0 11px;
+  font-size: 12px;
+  line-height: 1.72;
+}
+.wonder-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+}
+.wonder-fact {
+  min-width: 0;
+  padding: 6px 7px;
+  border-radius: 8px;
+  background: var(--chip);
+}
+.wonder-fact span {
+  display: block;
+  color: var(--muted);
+  font-size: 8.5px;
+}
+.wonder-fact strong {
+  display: block;
+  margin-top: 1px;
+  font-size: 10.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wonder-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 10px;
+  color: var(--muted);
+  font-size: 8.5px;
+}
+.wonder-foot a {
+  color: var(--accent);
+  text-decoration: none;
+}
+.wonder-legend {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px 10px;
+  margin-top: 7px;
+  color: var(--muted);
+  font-size: 9.5px;
+}
+.wonder-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.wonder-legend i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+  flex: none;
+}
+.wonder-legend i.mountain {
+  background: #2f9e73;
+}
+.wonder-legend i.water {
+  background: #2f80ed;
+}
+.wonder-legend i.geology {
+  background: #c26a3d;
+}
+.wonder-legend i.ecology {
+  background: #5f9e4a;
+}
+.wonder-legend i.polar {
+  background: #55b7c9;
+}
+.wonder-legend i.religious {
+  background: #8b5cf6;
+}
+.wonder-legend i.heritage {
+  background: #d9862f;
+}
+.wonder-legend i.engineering {
+  background: #e05a5a;
+}
+@media (max-width: 920px) {
+  .wonder-panel {
+    left: 60px;
+    right: 10px;
+    bottom: 34px;
+    width: auto;
+    max-height: 56vh;
+  }
+  .wonder-hero {
+    height: 150px;
+  }
+}
+
 /* ---------- weather card ---------- */
 .weather-card {
   position: absolute;
@@ -770,6 +973,162 @@ button {
   display: flex;
   flex-direction: column;
   overflow: hidden;
+}
+.wx-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.wx-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+.wx-scroll::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 6px;
+}
+
+.place-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  padding: 0 16px 8px;
+  font-size: 10px;
+  color: var(--muted);
+}
+.place-kind {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--chip);
+  color: var(--accent);
+  font-size: 9px;
+  letter-spacing: 0.04em;
+}
+.place-copy {
+  margin-left: auto;
+  padding: 2px 7px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 9.5px;
+  cursor: pointer;
+}
+.place-copy:hover {
+  color: var(--text);
+  border-color: var(--accent);
+}
+
+.city-card {
+  margin: 2px 12px 10px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--chip);
+}
+.city-hero {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 128px;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 28% 18%, rgba(96, 165, 250, 0.36), transparent 46%),
+    linear-gradient(135deg, #17324d 0%, #2d5f73 52%, #b08b61 100%);
+}
+.city-hero img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.city-initial {
+  font-size: 44px;
+  font-weight: 200;
+  color: rgba(255, 255, 255, 0.9);
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.35);
+}
+.city-image-link {
+  position: absolute;
+  right: 7px;
+  bottom: 7px;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: rgba(0, 0, 0, 0.45);
+  color: rgba(255, 255, 255, 0.82);
+  font-size: 8.5px;
+  text-decoration: none;
+}
+.city-body {
+  padding: 11px 12px 10px;
+}
+.city-kicker {
+  color: var(--accent);
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.city-body h3 {
+  margin: 2px 0 3px;
+  font-size: 17px;
+  font-weight: 650;
+  line-height: 1.25;
+}
+.city-desc {
+  margin: 0;
+  color: var(--muted);
+  font-size: 10.5px;
+  line-height: 1.45;
+}
+.city-extract {
+  margin: 8px 0 9px;
+  color: var(--text);
+  font-size: 11.5px;
+  line-height: 1.65;
+}
+.city-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+}
+.city-fact {
+  min-width: 0;
+  padding: 6px 7px;
+  border-radius: 8px;
+  background: var(--panel-solid);
+}
+.city-fact span {
+  display: block;
+  color: var(--muted);
+  font-size: 8.5px;
+}
+.city-fact strong {
+  display: block;
+  margin-top: 1px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.city-links {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 9px;
+  font-size: 9.5px;
+  color: var(--muted);
+}
+.city-links a {
+  color: var(--accent);
+  text-decoration: none;
+}
+.city-links a:hover {
+  text-decoration: underline;
 }
 .wx-top {
   display: flex;
@@ -939,7 +1298,7 @@ button {
 
 .wx-daily {
   padding: 0 12px 12px;
-  overflow-y: auto;
+  overflow-y: visible;
 }
 .day-row {
   display: grid;

@@ -79,6 +79,10 @@ const state = {
   terrainExag: store.get("terrainExag", 1.3),
   coordFormat: store.get("coordFormat", "dd"),
   randomMode: store.get("randomMode", "land"),
+  wonders: [],
+  wondersVisible: store.get("wonders", true),
+  wonderId: null,
+  wonderRequestId: 0,
   measure: null,
   exportJob: null,
   exportTimer: null,
@@ -274,6 +278,7 @@ async function init() {
   );
 
   initMap(view);
+  initWonders();
   if (state.composite && state.baseExtras.size) applyComposite();
   state.overlays = new WeatherOverlays(state.map.map, {
     opacity: state.opacity,
@@ -312,6 +317,7 @@ function initMap(view) {
       state.svGuard = Date.now();
       openStreetview(id);
     },
+    onWonderClick: (props) => openWonderById(props.id),
   });
   state.map.ready.then(() => {
     updateStatus();
@@ -1083,10 +1089,6 @@ function toggleEnv(id) {
   syncUrl();
 }
 
-function weatherMode() {
-  return state.weatherInspect || state.envActive.size > 0 || state.weatherActive.size > 0;
-}
-
 function hideWeather() {
   ++state.requestId;
   $("weather-card").classList.add("hidden");
@@ -1099,7 +1101,6 @@ function syncToolbar() {
   $$(".layer-tool").forEach((button) => {
     button.setAttribute("aria-pressed", String(button.classList.contains("active")));
   });
-  if (!weatherMode()) hideWeather();
 }
 
 function toolIcon(id) {
@@ -1510,67 +1511,198 @@ function stopRadar() {
 /* ------------------------------------------------------------------ */
 /* 天气                                                                */
 /* ------------------------------------------------------------------ */
-async function loadWeather(lat, lon, label = "") {
-  if (!weatherMode()) return;
-  $("weather-card").classList.remove("hidden");
+async function loadPlace(lat, lon, hintName = "") {
+  hideWonder();
   const requestId = ++state.requestId;
   state.selected = { lat, lon };
-  if (label) state.weatherLabel = label;
-  const fallback = label || `${lat.toFixed(3)}, ${lon.toFixed(3)}`;
-  $("wx-place").textContent = fallback;
-  $("wx-sub").textContent = "正在获取天气…";
-  $("weather-card").setAttribute("aria-busy", "true");
+  state.weatherLabel = hintName || "";
+  state.placeHint = hintName || "";
+  const card = $("weather-card");
+  card.classList.remove("hidden");
+  card.setAttribute("aria-busy", "true");
+  $("wx-place").textContent = hintName || "正在定位…";
+  $("wx-sub").textContent = "正在获取地点信息…";
+  $("place-kind").textContent = "—";
+  $("place-coords").textContent = `${lat.toFixed(4)}, ${lon.toFixed(4)}`;
+  $("city-card").classList.add("hidden");
+
+  const params = new URLSearchParams({
+    lat: lat.toFixed(4),
+    lon: lon.toFixed(4),
+    units: state.units,
+    include_city: "0",
+  });
+  if (hintName) params.set("name", hintName);
 
   try {
-    const data = await getJSON(
-      `/api/v1/weather?lat=${lat.toFixed(4)}&lon=${lon.toFixed(4)}&units=${state.units}`
-    );
+    const data = await getJSON(`/api/v1/place?${params}`);
     if (requestId !== state.requestId) return;
-    state.weather = data;
-    renderWeather(data, label);
-    if (!label) reverseName(lat, lon, requestId);
+    state.weather = data.weather;
+    renderPlace(data, hintName);
+    if (!data.city && data.city_name) {
+      void loadCity(data.city_name, lat, lon, data.location?.country || "", requestId);
+    }
   } catch (error) {
     if (requestId === state.requestId) {
-      $("wx-sub").textContent = "天气加载失败";
-      toast("天气服务暂时不可用");
+      $("wx-sub").textContent = "地点信息加载失败";
+      toast("地点信息暂时不可用");
     }
     console.error(error);
   } finally {
     if (requestId === state.requestId) {
-      $("weather-card").removeAttribute("aria-busy");
+      card.removeAttribute("aria-busy");
     }
   }
 }
 
-async function reverseName(lat, lon, requestId) {
-  try {
-    const data = await getJSON(`/api/v1/reverse?lat=${lat.toFixed(4)}&lon=${lon.toFixed(4)}`);
-    if (requestId !== state.requestId) return;
-    state.weatherLabel = data.label || data.name || "";
-    if (state.weatherLabel) $("wx-place").textContent = state.weatherLabel;
-  } catch {
-    /* 逆地理编码失败时保留坐标 */
+function renderPlace(data, hintName = "") {
+  const location = data.location || {};
+  const lat = Number(location.lat ?? state.selected?.lat ?? 0);
+  const lon = Number(location.lon ?? state.selected?.lon ?? 0);
+  const name = location.name || hintName || `${lat.toFixed(3)}, ${lon.toFixed(3)}`;
+  const admin = [location.city, location.state, location.country]
+    .filter((value, index, values) => value && values.indexOf(value) === index)
+    .join(" · ");
+  state.weatherLabel = location.label || name;
+  state.placeHint = location.city || hintName || "";
+  $("wx-place").textContent = name;
+  $("wx-sub").textContent = admin || location.label || "—";
+  $("place-kind").textContent = location.type || "地点";
+  $("place-coords").textContent = formatCoords(lat, lon);
+  renderCity(data.city);
+  if (data.weather) {
+    renderWeather(data.weather);
+  } else {
+    renderWeatherUnavailable();
   }
+}
+
+async function loadCity(name, lat, lon, country, requestId) {
+  try {
+    const params = new URLSearchParams({
+      name,
+      lat: lat.toFixed(4),
+      lon: lon.toFixed(4),
+    });
+    if (country) params.set("country", country);
+    const data = await getJSON(`/api/v1/city?${params}`);
+    if (requestId !== state.requestId) return;
+    renderCity(data.city);
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+function renderWeatherUnavailable() {
+  $("wx-temp").textContent = "--";
+  $("wx-desc").textContent = "天气暂不可用";
+  $("wx-range").textContent = "稍后可点击刷新重试";
+  for (const id of ["wx-feels", "wx-humidity", "wx-wind", "wx-precip", "wx-tz"]) {
+    $(id).textContent = "—";
+  }
+  $("wx-hourly").replaceChildren();
+  $("wx-daily").replaceChildren();
+  $("wx-icon").replaceChildren();
+}
+
+function cityImageSrc(url) {
+  return `/api/v1/city/image?url=${encodeURIComponent(url)}`;
+}
+
+function renderCity(city) {
+  const card = $("city-card");
+  if (!city || !city.found) {
+    card.classList.add("hidden");
+    return;
+  }
+  card.classList.remove("hidden");
+  $("city-title").textContent = city.title || "—";
+  $("city-desc").textContent = city.description || "";
+  $("city-extract").textContent = city.extract || "";
+  const initial = $("city-initial");
+  initial.textContent = (city.title || "城").slice(0, 1);
+  initial.hidden = false;
+
+  const image = $("city-image");
+  const imageLink = $("city-image-link");
+  const sources = [
+    { url: city.image_url, page: city.image_page },
+    { url: city.image_fallback, page: city.image_fallback_page },
+  ].filter((item) => item.url);
+  let sourceIndex = 0;
+
+  image.hidden = true;
+  image.removeAttribute("src");
+  image.alt = city.title || "城市图片";
+  imageLink.hidden = true;
+
+  const showPlaceholder = () => {
+    image.hidden = true;
+    initial.hidden = false;
+    imageLink.hidden = true;
+  };
+
+  const loadImage = () => {
+    const source = sources[sourceIndex];
+    if (!source) {
+      showPlaceholder();
+      return;
+    }
+    image.hidden = true;
+    imageLink.hidden = true;
+    image.src = cityImageSrc(source.url);
+  };
+
+  image.onload = () => {
+    const source = sources[sourceIndex];
+    image.hidden = false;
+    initial.hidden = true;
+    if (source?.page) {
+      imageLink.href = source.page;
+      imageLink.hidden = false;
+    }
+  };
+  image.onerror = () => {
+    sourceIndex += 1;
+    if (sources[sourceIndex]) loadImage();
+    else showPlaceholder();
+  };
+  if (sources.length) loadImage();
+  else showPlaceholder();
+
+  const facts = $("city-facts");
+  facts.replaceChildren();
+  for (const fact of city.facts || []) {
+    const item = document.createElement("div");
+    item.className = "city-fact";
+    const label = document.createElement("span");
+    label.textContent = fact.label;
+    const value = document.createElement("strong");
+    value.textContent = fact.value;
+    value.title = fact.value;
+    item.append(label, value);
+    facts.append(item);
+  }
+
+  const link = $("city-link");
+  if (city.url) {
+    link.href = city.url;
+    link.textContent = `${city.link_label || "查看百科"} ↗`;
+    link.hidden = false;
+  } else {
+    link.hidden = true;
+  }
+  $("city-source").textContent = city.source || "Wikidata";
 }
 
 function roundTemp(value) {
   return value === null || value === undefined ? "—" : `${Math.round(value)}°`;
 }
 
-function renderWeather(data, label) {
+function renderWeather(data) {
   const current = data.current || {};
   const units = data.units || {};
   const today = (data.daily || [])[0] || {};
-  const name =
-    label ||
-    state.weatherLabel ||
-    `${state.selected?.lat.toFixed(3)}, ${state.selected?.lon.toFixed(3)}`;
-  $("wx-place").textContent = name;
-  $("wx-sub").textContent =
-    `${data.location?.timezone_abbreviation || data.location?.timezone || ""} · 更新于 ${(current.time || "").slice(11, 16) || "—"}`.replace(
-      /^ · /,
-      ""
-    );
   $("wx-icon").innerHTML = iconSvg(current.icon, current.is_day);
   $("wx-temp").textContent = current.temp === null ? "--" : Math.round(current.temp);
   $("wx-unit").textContent = units.temperature || "°C";
@@ -1719,21 +1851,165 @@ function selectSearchResult(result) {
   state.map.setMarker(result.lat, result.lon);
   const zoom = result.type === "country" ? 5 : 10;
   state.map.flyTo(result.lat, result.lon, zoom);
-  loadWeather(result.lat, result.lon, result.label || result.name);
+  loadPlace(result.lat, result.lon, result.name || result.label || "");
 }
 
 /* ------------------------------------------------------------------ */
 /* 地图事件                                                            */
 /* ------------------------------------------------------------------ */
-function handleMapClick(lngLat) {
+function wonderGeoJSON(items) {
+  return {
+    type: "FeatureCollection",
+    features: items
+      .filter((item) => item.lat !== null && item.lon !== null)
+      .map((item) => ({
+        type: "Feature",
+        geometry: { type: "Point", coordinates: [item.lon, item.lat] },
+        properties: {
+          id: item.id,
+          name: item.name,
+          category: item.category,
+          categoryLabel: item.categoryLabel,
+          group: item.group,
+          groupLabel: item.groupLabel,
+          type: item.type,
+          location: item.location,
+        },
+      })),
+  };
+}
+
+async function initWonders() {
+  try {
+    const data = await getJSON("/static/data/wonders.json");
+    state.wonders = Array.isArray(data.items) ? data.items : [];
+    await state.map.loadWonders(wonderGeoJSON(state.wonders));
+    state.map.setWondersVisible(state.wondersVisible);
+    $("wonders-toggle").checked = state.wondersVisible;
+    $("wonders-count").textContent = `${data.mapped ?? state.wonders.length} 个点`;
+  } catch (error) {
+    console.error(error);
+    $("wonders-count").textContent = "加载失败";
+  }
+}
+
+function openWonderById(id) {
+  const wonder = state.wonders.find((item) => item.id === id);
+  if (wonder) openWonder(wonder);
+}
+
+function openWonder(wonder) {
+  hideWeather();
+  const requestId = ++state.wonderRequestId;
+  state.wonderId = wonder.id;
+  const panel = $("wonder-panel");
+  panel.classList.remove("hidden", "natural", "manmade");
+  panel.classList.add(wonder.category);
+  $("wonder-badge").textContent = wonder.categoryLabel;
+  $("wonder-kicker").textContent = `${wonder.categoryLabel} · 世界奇观`;
+  $("wonder-title").textContent = wonder.name;
+  $("wonder-sub").textContent = [wonder.nameEn, wonder.type, wonder.location]
+    .filter(Boolean)
+    .join(" · ");
+  $("wonder-desc").textContent = wonder.description || "暂无简介。";
+  $("wonder-mark").textContent = wonder.category === "natural" ? "▲" : "◆";
+  $("wonder-source").textContent = "数据：世界奇观清单 2026-11-29";
+  $("wonder-image-link").hidden = true;
+
+  const facts = $("wonder-facts");
+  facts.replaceChildren();
+  const entries = [
+    ["类别", wonder.categoryLabel],
+    ["细分", wonder.groupLabel],
+    ["类型", wonder.type],
+    ["地点", wonder.location],
+    ["坐标", formatCoords(wonder.lat, wonder.lon)],
+  ];
+  for (const [label, value] of entries) {
+    const item = document.createElement("div");
+    item.className = "wonder-fact";
+    const key = document.createElement("span");
+    key.textContent = label;
+    const text = document.createElement("strong");
+    text.textContent = value;
+    text.title = value;
+    item.append(key, text);
+    facts.append(item);
+  }
+
+  const image = $("wonder-image");
+  const fallback = $("wonder-hero-fallback");
+  const imageLink = $("wonder-image-link");
+  image.hidden = true;
+  image.removeAttribute("src");
+  image.alt = wonder.name;
+  fallback.hidden = false;
+  imageLink.hidden = true;
+
+  const params = new URLSearchParams({
+    name: wonder.imageQuery || wonder.name,
+    lat: Number(wonder.lat).toFixed(4),
+    lon: Number(wonder.lon).toFixed(4),
+  });
+  void (async () => {
+    try {
+      const data = await getJSON(`/api/v1/city?${params}`);
+      if (requestId !== state.wonderRequestId) return;
+      const media = data.city;
+      if (!media) return;
+      const sources = [
+        { url: media.image_url, page: media.image_page },
+        { url: media.image_fallback, page: media.image_fallback_page },
+      ].filter((item) => item.url);
+      let index = 0;
+      image.onload = () => {
+        const source = sources[index];
+        image.hidden = false;
+        fallback.hidden = true;
+        if (source?.page) {
+          imageLink.href = source.page;
+          imageLink.hidden = false;
+        }
+        $("wonder-source").textContent = `数据：世界奇观清单 · 图片：${media.source || "网络百科"}`;
+      };
+      image.onerror = () => {
+        index += 1;
+        if (sources[index]) {
+          image.src = cityImageSrc(sources[index].url);
+        } else {
+          image.hidden = true;
+          fallback.hidden = false;
+          imageLink.hidden = true;
+        }
+      };
+      if (sources.length) image.src = cityImageSrc(sources[0].url);
+    } catch (error) {
+      console.error(error);
+    }
+  })();
+}
+
+function hideWonder() {
+  ++state.wonderRequestId;
+  state.wonderId = null;
+  const panel = $("wonder-panel");
+  panel.classList.add("hidden");
+  $("wonder-image").hidden = true;
+  $("wonder-image").removeAttribute("src");
+  $("wonder-hero-fallback").hidden = false;
+  $("wonder-image-link").hidden = true;
+}
+
+function handleMapClick(lngLat, cityHint = null) {
   if (Date.now() - state.svGuard < 350) return;
   if (state.measure?.active) {
     state.measure.addPoint(lngLat);
     return;
   }
+  hideWonder();
   state.map.setMarker(lngLat.lat, lngLat.lng);
   state.weatherLabel = "";
-  loadWeather(lngLat.lat, lngLat.lng, "");
+  loadPlace(lngLat.lat, lngLat.lng, cityHint?.name || "");
 }
 
 function handleMoveEnd(center, zoom) {
@@ -1867,7 +2143,7 @@ function setUnits(units) {
   state.overlays?.setUnits(units);
   renderLegend();
   if (state.selected && !$("weather-card").classList.contains("hidden")) {
-    loadWeather(state.selected.lat, state.selected.lon, state.weatherLabel);
+    loadPlace(state.selected.lat, state.selected.lon, state.placeHint);
   }
 }
 
@@ -2114,7 +2390,7 @@ async function randomPlace() {
   state.weatherLabel = target.name || "";
   map.setMarker(target.lat, target.lon);
   map.flyTo(target.lat, target.lon, target.zoom || 5);
-  loadWeather(target.lat, target.lon, target.name || "");
+  loadPlace(target.lat, target.lon, target.name || "");
 }
 
 async function getJSON(url) {
@@ -2214,9 +2490,20 @@ function bindStaticUI() {
   $("weather-inspect-btn").addEventListener("click", () => {
     state.weatherInspect = !state.weatherInspect;
     syncToolbar();
-    if (state.weatherInspect) toast("点击地图或搜索并选择城市，查看当地天气");
+    const center = state.map.map.getCenter();
+    void loadPlace(center.lat, center.lng);
   });
   $("wx-close").addEventListener("click", hideWeather);
+  $("place-copy").addEventListener("click", async () => {
+    if (!state.selected) return;
+    const text = `${state.selected.lat.toFixed(5)}, ${state.selected.lon.toFixed(5)}`;
+    try {
+      await navigator.clipboard.writeText(text);
+      toast("坐标已复制");
+    } catch {
+      toast(text);
+    }
+  });
   $("sv-close").addEventListener("click", closeStreetview);
   $("sv-prev").addEventListener("click", () => stepStreetview(-1));
   $("sv-next").addEventListener("click", () => stepStreetview(1));
@@ -2252,7 +2539,7 @@ function bindStaticUI() {
   });
   $("wx-refresh").addEventListener("click", () => {
     if (state.selected) {
-      loadWeather(state.selected.lat, state.selected.lon, state.weatherLabel);
+      loadPlace(state.selected.lat, state.selected.lon, state.placeHint);
     }
   });
 
@@ -2336,6 +2623,7 @@ function bindStaticUI() {
       closeSettings();
       closeStreetview();
       hideWeather();
+      hideWonder();
       state.bookmarks?.close();
       state.healthPanel?.close();
       state.measure?.disable();
@@ -2421,6 +2709,13 @@ function bindMapUI() {
   health.addEventListener("click", () => state.healthPanel?.toggle());
   health.style.pointerEvents = "auto";
   health.style.cursor = "pointer";
+
+  $("wonders-toggle").addEventListener("change", (event) => {
+    state.wondersVisible = event.target.checked;
+    store.set("wonders", state.wondersVisible);
+    state.map.setWondersVisible(state.wondersVisible);
+  });
+  $("wonder-close").addEventListener("click", hideWonder);
 }
 
 init().catch((error) => {

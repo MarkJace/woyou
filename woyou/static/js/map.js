@@ -16,6 +16,7 @@ const LABEL_LAYER_IDS = [
   "labels-road",
 ];
 const LABEL_TEXT = ["coalesce", ["get", "name:zh"], ["get", "name:latin"], ["get", "name"]];
+const WONDER_LAYER_IDS = ["wonders-clusters", "wonders-points"];
 
 export class WoyouMap {
   constructor(container, options) {
@@ -37,6 +38,8 @@ export class WoyouMap {
     this.onMoveEnd = options.onMoveEnd;
     this.onMouseMove = options.onMouseMove;
     this.onStreetviewClick = options.onStreetviewClick;
+    this.onWonderClick = options.onWonderClick;
+    this.wondersVisible = true;
     this._svBound = false;
 
     const style = this._buildStyle();
@@ -69,7 +72,59 @@ export class WoyouMap {
     });
 
     this.map.on("click", (event) => {
-      this.onClick?.(event.lngLat);
+      let city = null;
+      try {
+        const layers = WONDER_LAYER_IDS.filter((id) => this.map.getLayer(id));
+        if (layers.length) {
+          const features = this.map.queryRenderedFeatures(event.point, { layers });
+          const feature = features[0];
+          if (feature) {
+            const props = feature.properties || {};
+            if (props.cluster) {
+              const source = this.map.getSource("wonders");
+              const clusterId = props.cluster_id;
+              if (source && clusterId !== undefined) {
+                source
+                  .getClusterExpansionZoom(clusterId)
+                  .then((zoom) => {
+                    this.map.flyTo({
+                      center: feature.geometry.coordinates,
+                      zoom: Math.min(zoom + 0.2, 8),
+                    });
+                  })
+                  .catch(() => {});
+              }
+            } else if (props.id) {
+              this.onWonderClick?.(props);
+            }
+            return;
+          }
+        }
+      } catch {
+        /* 样式尚未就绪时忽略拾取失败 */
+      }
+      try {
+        const layers = ["labels-city", "labels-capital", "labels-town"].filter((id) =>
+          this.map.getLayer(id)
+        );
+        if (layers.length) {
+          const features = this.map.queryRenderedFeatures(event.point, { layers });
+          const feature = features.find((item) => {
+            const props = item.properties || {};
+            return props["name:zh"] || props.name;
+          });
+          if (feature) {
+            const props = feature.properties || {};
+            city = {
+              name: props["name:zh"] || props.name,
+              nameEn: props["name:latin"] || props.name_en || "",
+            };
+          }
+        }
+      } catch {
+        /* 样式尚未就绪时忽略拾取失败 */
+      }
+      this.onClick?.(event.lngLat, city);
     });
     this.map.on("moveend", () => {
       this.onMoveEnd?.(this.map.getCenter(), this.map.getZoom());
@@ -324,6 +379,91 @@ export class WoyouMap {
       }
     );
     return style;
+  }
+
+  async loadWonders(data) {
+    await this.ready;
+    if (this.map.getSource("wonders")) {
+      this.map.getSource("wonders").setData(data);
+      this.setWondersVisible(this.wondersVisible);
+      return;
+    }
+    this.map.addSource("wonders", {
+      type: "geojson",
+      data,
+      cluster: true,
+      clusterMaxZoom: 6,
+      clusterRadius: 44,
+    });
+    this.map.addLayer({
+      id: "wonders-clusters",
+      type: "circle",
+      source: "wonders",
+      filter: ["has", "point_count"],
+      paint: {
+        "circle-color": "#17463d",
+        "circle-radius": ["step", ["get", "point_count"], 15, 10, 19, 30, 23],
+        "circle-stroke-width": 2,
+        "circle-stroke-color": "#ffffff",
+        "circle-opacity": 0.92,
+      },
+    });
+    this.map.addLayer({
+      id: "wonders-cluster-count",
+      type: "symbol",
+      source: "wonders",
+      filter: ["has", "point_count"],
+      layout: {
+        "text-field": ["get", "point_count_abbreviated"],
+        "text-font": ["Noto Sans Bold"],
+        "text-size": 11,
+        "text-allow-overlap": true,
+      },
+      paint: { "text-color": "#ffffff" },
+    });
+    this.map.addLayer({
+      id: "wonders-points",
+      type: "circle",
+      source: "wonders",
+      filter: ["!", ["has", "point_count"]],
+      paint: {
+        "circle-color": [
+          "match",
+          ["get", "group"],
+          "mountain",
+          "#2f9e73",
+          "water",
+          "#2f80ed",
+          "geology",
+          "#c26a3d",
+          "ecology",
+          "#5f9e4a",
+          "polar",
+          "#55b7c9",
+          "religious",
+          "#8b5cf6",
+          "heritage",
+          "#d9862f",
+          "engineering",
+          "#e05a5a",
+          "#7a8699",
+        ],
+        "circle-radius": ["interpolate", ["linear"], ["zoom"], 3, 4.5, 8, 7],
+        "circle-stroke-width": 2,
+        "circle-stroke-color": "#ffffff",
+        "circle-opacity": 0.96,
+      },
+    });
+    this.setWondersVisible(this.wondersVisible);
+  }
+
+  setWondersVisible(visible) {
+    this.wondersVisible = visible;
+    if (!this.map.getLayer("wonders-points")) return;
+    const value = visible ? "visible" : "none";
+    for (const id of [...WONDER_LAYER_IDS, "wonders-cluster-count"]) {
+      if (this.map.getLayer(id)) this.map.setLayoutProperty(id, "visibility", value);
+    }
   }
 
   async setLabels(visible, defer = false) {

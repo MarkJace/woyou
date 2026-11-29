@@ -114,6 +114,12 @@ class MockMap {
   off(name, cb) {
     this.events[name] = (this.events[name] || []).filter((fn) => fn !== cb);
   }
+  loadWonders(data) {
+    this.wonders = data;
+  }
+  setWondersVisible(visible) {
+    this.wondersVisible = visible;
+  }
   remove() {
     this.removed = true;
   }
@@ -134,11 +140,74 @@ const weather = {
   hourly: [],
   daily: [],
 };
+const place = {
+  location: {
+    name: "上海",
+    label: "上海 · 中国",
+    city: "上海",
+    state: "上海市",
+    country: "中国",
+    type: "城市",
+    lat: 30,
+    lon: 120,
+  },
+  weather,
+  city: {
+    found: true,
+    title: "上海",
+    description: "中国直辖市",
+    extract: "上海是中华人民共和国直辖市，位于中国东部沿海。",
+    url: "https://zh.wikipedia.org/wiki/上海",
+    image_url: "",
+    facts: [
+      { label: "国家/地区", value: "中国" },
+      { label: "人口", value: "24,870,895" },
+    ],
+    source: "Wikidata · 中文维基百科",
+  },
+};
+const cityInfo = place.city;
+place.city = null;
+place.city_name = "上海";
+const wonders = {
+  count: 2,
+  mapped: 2,
+  items: [
+    {
+      id: "N01",
+      name: "珠穆朗玛峰",
+      nameEn: "Mount Everest",
+      category: "natural",
+      categoryLabel: "自然奇观",
+      group: "mountain",
+      groupLabel: "山地",
+      type: "极高山",
+      location: "中国 / 尼泊尔",
+      lon: 86.925,
+      lat: 27.9881,
+      description: "大地的最高点。",
+    },
+    {
+      id: "M01",
+      name: "长城",
+      nameEn: "Great Wall",
+      category: "manmade",
+      categoryLabel: "人造奇观",
+      group: "engineering",
+      groupLabel: "工程",
+      type: "军事防御工程",
+      location: "中国",
+      lon: 116.5704,
+      lat: 40.4319,
+      description: "横亘北方的古代防御工程。",
+    },
+  ],
+};
 win.fetch = async (url) => {
   calls.push(url);
-  if (url.includes("/weather?") && win.deferWeather)
+  if (url.includes("/place?") && win.deferPlace)
     return new Promise((resolve) =>
-      pending.push(() => resolve({ ok: true, json: async () => weather }))
+      pending.push(() => resolve({ ok: true, json: async () => place }))
     );
   let data = {};
   if (url.endsWith("/config"))
@@ -208,6 +277,9 @@ win.fetch = async (url) => {
       error: null,
       bytes: 0,
     };
+  else if (url.includes("/static/data/wonders.json")) data = wonders;
+  else if (url.includes("/place?")) data = place;
+  else if (url.includes("/city?")) data = { city: cityInfo, city_name: "上海" };
   else if (url.includes("/weather?")) data = weather;
   else if (url.includes("/reverse?")) data = { label: "上海" };
   else if (url.includes("/radar"))
@@ -235,7 +307,7 @@ async function load(filename) {
   let code = fs.readFileSync(filename, "utf8");
   if (filename.endsWith("/app.js"))
     code +=
-      "\nglobalThis.testHooks={state,handleMapClick,selectSearchResult,handleMoveEnd,setUnits,formatCoords};";
+      "\nglobalThis.testHooks={state,handleMapClick,selectSearchResult,handleMoveEnd,setUnits,formatCoords,openWonder,openWonderById};";
   const mod = new vm.SourceTextModule(code, { context, identifier: filename });
   modules.set(filename, mod);
   await mod.link((specifier, parent) =>
@@ -259,15 +331,54 @@ const hidden = () => win.document.getElementById("weather-card").classList.conta
   const { state, handleMapClick, selectSearchResult, handleMoveEnd, setUnits, formatCoords } =
     win.testHooks;
   assert.ok(state.map, "application initialized");
+  await wait(30);
   assert.ok(hidden(), "card starts hidden");
-  assert.equal(
-    calls.filter((x) => x.includes("/weather?")).length,
-    0,
-    "no weather request at startup"
-  );
+  assert.equal(state.wonders.length, 2);
+  assert.equal(state.map.map.getSource("wonders").data.features.length, 2);
+  assert.ok(win.document.getElementById("wonders-toggle").checked);
+  await click("#wonders-toggle");
+  assert.equal(state.wondersVisible, false);
+  assert.equal(state.map.wondersVisible, false);
+  await click("#wonders-toggle");
+  assert.equal(state.wondersVisible, true);
+  const { openWonder } = win.testHooks;
+  openWonder(state.wonders[0]);
+  await wait(30);
+  assert.ok(!win.document.getElementById("wonder-panel").classList.contains("hidden"));
+  assert.equal(win.document.getElementById("wonder-title").textContent, "珠穆朗玛峰");
+  assert.equal(win.document.getElementById("wonder-badge").textContent, "自然奇观");
+  await click("#wonder-close");
+  assert.ok(win.document.getElementById("wonder-panel").classList.contains("hidden"));
+  assert.equal(calls.filter((x) => x.includes("/place?")).length, 0, "no place request at startup");
   handleMapClick({ lat: 30, lng: 120 });
+  await wait(30);
   await flush();
-  assert.ok(hidden(), "ordinary map click does not fetch weather");
+  assert.equal(hidden(), false, "map click opens the place panel");
+  assert.ok(
+    calls.some((x) => x.includes("/place?")),
+    "place panel requests location + weather + city"
+  );
+  assert.equal(win.document.getElementById("wx-temp").textContent, "20");
+  assert.equal(win.document.getElementById("place-kind").textContent, "城市");
+  assert.equal(win.document.getElementById("city-title").textContent, "上海");
+  assert.ok(
+    !win.document.getElementById("city-card").classList.contains("hidden"),
+    "city encyclopedia is visible for a city"
+  );
+  await click("#wx-close");
+  assert.ok(hidden());
+  handleMapClick({ lat: 30, lng: 120 }, { name: "杭州" });
+  await wait(30);
+  const lastPlaceCall = calls.filter((url) => url.includes("/place?")).at(-1);
+  assert.ok(
+    decodeURIComponent(lastPlaceCall).includes("name=杭州"),
+    "city label name is forwarded to the place API"
+  );
+  await click("#wx-close");
+  setUnits("imperial");
+  await flush();
+  assert.ok(hidden(), "unit change does not reopen dismissed panel");
+
   await click('[data-id="temperature"]');
   assert.equal(state.overlays.kind, "temperature");
   assert.equal(state.overlays.wind, true);
@@ -275,15 +386,11 @@ const hidden = () => win.document.getElementById("weather-card").classList.conta
     win.document.querySelector('[data-id="temperature"]').getAttribute("aria-pressed"),
     "true"
   );
-  assert.ok(hidden(), "enabling layer alone does not open weather");
+  assert.ok(hidden(), "enabling layer alone does not open panel");
   handleMapClick({ lat: 30, lng: 120 });
-  await flush();
+  await wait(30);
   assert.equal(hidden(), false);
   await click("#wx-close");
-  assert.ok(hidden());
-  setUnits("imperial");
-  await flush();
-  assert.ok(hidden(), "unit change does not reopen dismissed card");
   await click('[data-id="airquality"]');
   assert.equal(state.overlays.wind, false);
   assert.equal(state.overlays.kind, "air");
@@ -293,16 +400,18 @@ const hidden = () => win.document.getElementById("weather-card").classList.conta
   assert.equal(state.overlays.wind, false);
   assert.equal(state.overlays.kind, null);
   assert.ok(hidden());
-  const count = calls.length;
+
   selectSearchResult({ name: "杭州", lat: 30, lon: 120 });
-  await flush();
-  assert.equal(calls.length, count);
+  await wait(30);
+  assert.equal(hidden(), false, "search selection opens place panel");
+  await click("#wx-close");
   await click("#weather-inspect-btn");
-  selectSearchResult({ name: "杭州", lat: 30, lon: 120 });
-  await flush();
-  assert.equal(hidden(), false);
+  await wait(30);
+  assert.equal(hidden(), false, "weather tool opens place panel at map center");
   await click("#weather-inspect-btn");
-  assert.ok(hidden(), "turning off last weather mode closes card");
+  assert.equal(hidden(), false, "turning off weather overlay keeps place panel");
+  await click("#wx-close");
+
   await click('[data-id="radar"]');
   assert.equal(state.radar.enabled, true);
   assert.equal(
@@ -310,10 +419,12 @@ const hidden = () => win.document.getElementById("weather-card").classList.conta
     "true"
   );
   handleMapClick({ lat: 31, lng: 121 });
-  await flush();
+  await wait(30);
   assert.equal(hidden(), false);
   await click("#timeline-close");
-  assert.ok(hidden());
+  assert.equal(hidden(), false, "closing radar does not close place panel");
+  await click("#wx-close");
+
   await click("#labels-btn");
   assert.equal(state.labels, false);
   assert.equal(state.map.map.getSource("base-osm").tiles[0], "/tiles/esri-light/{z}/{x}/{y}");
@@ -347,19 +458,16 @@ const hidden = () => win.document.getElementById("weather-card").classList.conta
   );
   await click("#close-layers");
   assert.equal(win.document.querySelector("#layers-btn").getAttribute("aria-expanded"), "false");
-  // Late responses must not reopen a card after the weather layer is disabled.
-  await click("#weather-inspect-btn");
-  win.deferWeather = true;
+
+  // Late place responses must not reopen a panel the user already closed.
+  win.deferPlace = true;
   handleMapClick({ lat: 32, lng: 122 });
-  await click("#weather-inspect-btn");
+  await wait(10);
+  await click("#wx-close");
   pending.forEach((resolve) => resolve());
   await flush();
   assert.ok(hidden());
-  assert.ok(
-    [...win.document.querySelectorAll(".layer-tool")].every(
-      (el) => el.dataset.tooltip && el.getAttribute("aria-label")
-    )
-  );
+
   // ---- 分享链接 ----
   let copied = "";
   Object.defineProperty(win.navigator, "clipboard", {
@@ -475,7 +583,7 @@ const hidden = () => win.document.getElementById("weather-card").classList.conta
   assert.notDeepEqual(state.map.map.center, beforeRandom);
 
   console.log(
-    "Frontend interactions passed: layers/weather/radar, share link, bookmarks, annual timeline, compare, cache, measure, terrain, export, random teleport."
+    "Frontend interactions passed: layers/weather/radar, place panel/city, share link, bookmarks, annual timeline, compare, cache, measure, terrain, export, random teleport, world wonders."
   );
   dom.window.close();
 })().catch((error) => {

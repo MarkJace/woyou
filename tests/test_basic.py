@@ -11,6 +11,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 import woyou.app as app_module
+from woyou.api import place as place_module
 from woyou.app import create_app
 from woyou.config import Settings
 from woyou.providers.weather import describe, wind_direction
@@ -81,6 +82,72 @@ def client(tmp_path, monkeypatch):
     app = create_app(Settings(data_dir=tmp_path / "data", cache_max_mb=64))
     with TestClient(app) as test_client:
         yield test_client
+
+
+def test_place_api_returns_location_weather_and_city(client, monkeypatch) -> None:
+    calls = {"lookup": 0}
+
+    async def fake_reverse(http, lat, lon):
+        return {
+            "name": "杭州市",
+            "label": "杭州市 · 浙江省 · 中国",
+            "city": "杭州市",
+            "state": "浙江省",
+            "country": "中国",
+            "type": "城市",
+            "lat": lat,
+            "lon": lon,
+        }
+
+    async def fake_weather(http, lat, lon, units):
+        return {"current": {"temp": 20}, "units": {"temperature": "°C"}}
+
+    async def fake_lookup(http, name, lat, lon, country=None):
+        calls["lookup"] += 1
+        return {"found": True, "title": "杭州市", "extract": "浙江省省会"}
+
+    monkeypatch.setattr(place_module.geocode, "reverse", fake_reverse)
+    monkeypatch.setattr(place_module.weather, "fetch_weather", fake_weather)
+    monkeypatch.setattr(place_module.encyclopedia, "lookup", fake_lookup)
+
+    response = client.get(
+        "/api/v1/place?lat=30.25&lon=120.16&name=杭州市&units=metric"
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["location"]["city"] == "杭州市"
+    assert body["weather"]["current"]["temp"] == 20
+    assert body["city"]["title"] == "杭州市"
+    assert body["cached"] is False
+    assert calls["lookup"] == 1
+
+    again = client.get(
+        "/api/v1/place?lat=30.25&lon=120.16&name=杭州市&units=metric"
+    )
+    assert again.json()["cached"] is True
+    assert calls["lookup"] == 1
+
+    base_only = client.get(
+        "/api/v1/place?lat=30.25&lon=120.16&name=杭州市&include_city=0"
+    )
+    assert base_only.status_code == 200
+    assert base_only.json()["city"] is None
+    assert base_only.json()["city_name"] == "杭州市"
+    city = client.get(
+        "/api/v1/city?name=杭州市&lat=30.25&lon=120.16&country=中国"
+    )
+    assert city.status_code == 200
+    assert city.json()["city"]["title"] == "杭州市"
+    assert calls["lookup"] == 2
+    assert client.get("/api/v1/place?lat=91&lon=0").status_code == 422
+    assert client.get("/api/v1/city?name=&lat=30&lon=120").status_code == 422
+
+
+def test_city_image_proxy_rejects_unknown_host(client) -> None:
+    response = client.get(
+        "/api/v1/city/image", params={"url": "https://example.com/a.png"}
+    )
+    assert response.status_code == 400
 
 
 def test_bookmarks_crud_and_geojson(client) -> None:

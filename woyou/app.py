@@ -19,6 +19,7 @@ from . import __app_name__, __version__
 from .api.bookmarks import router as bookmarks_router
 from .api.cache import router as cache_router
 from .api.export import router as export_router
+from .api.place import router as place_router
 from .config import PACKAGE_DIR, Settings, get_settings
 from .db import Database
 from .providers import geocode, grid, radar, streetview, weather
@@ -101,6 +102,9 @@ async def lifespan(app: FastAPI):
         follow_redirects=True,
     )
     app.state.weather_cache = TTLCache(ttl=600, maxsize=128)
+    app.state.place_cache = TTLCache(ttl=900, maxsize=128)
+    app.state.city_cache = TTLCache(ttl=900, maxsize=256)
+    app.state.image_cache = TTLCache(ttl=86400, maxsize=128)
     app.state.radar_cache = TTLCache(ttl=120, maxsize=4)
     app.state.grid_cache = TTLCache(ttl=300, maxsize=64)
     app.state.streetview_cache = TTLCache(ttl=60, maxsize=64)
@@ -135,6 +139,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.include_router(bookmarks_router)
     application.include_router(cache_router)
     application.include_router(export_router)
+    application.include_router(place_router)
 
     @application.get("/", response_class=HTMLResponse)
     async def index(request: Request) -> HTMLResponse:

@@ -4,7 +4,7 @@
 >
 > 一个本地运行、无需代理的个人地理探索台。
 
-**v0.6.4** · Python 3.11+ · MIT · 单用户 / 只监听 `127.0.0.1`
+**v0.9.0** · Python 3.11+ · MIT · 单用户 / 只监听 `127.0.0.1`
 
 ---
 
@@ -77,6 +77,33 @@
 - 影像、年度影像只隐藏标注层。
 
 标注会等底图瓦片基本加载完再出现，避免大体积 PBF 和中文字体分片抢占首屏连接。
+
+### 世界奇观图层
+
+- 内置 130 条世界奇观数据（65 自然 + 65 人造），其中 129 条有坐标并绘制在地图上；国际空间站位于近地轨道，无固定地表坐标，不绘制；
+- 按细分类型使用 8 种颜色：山地、水域、地质地貌、生态岛屿、极地冰川、宗教建筑、古迹城市、工程；低缩放自动聚合，放大后显示单点；
+- 图层面板“世界奇观”开关可整体隐藏/显示，带 8 组图例；
+- 新增张掖丹霞、九寨沟、黄龙、可可西里、云冈石窟、龙门石窟、丽江古城、平遥古城、苏州园林、杭州西湖等 30 条中国及世界奇观；
+- 点击标记，右侧弹出奇观详情卡：图片、类别、类型、地点、坐标和一段简介；
+- 数据来自本机 `wonder-atlas` 清单（2026-11-29）；奇观图片按名称从求闻百科/百度百科加载，经本地 `/api/v1/city/image` 代理，失败显示类别占位。
+
+### 地点信息与城市百科
+
+点击地图、点击城市标注，或用骰子/`R` 随机传送后，右侧会打开地点信息栏：
+
+- 逆地理编码得到的地点名、行政层级、类型与坐标；坐标可一键复制；
+- 当前天气、体感/湿度/风/降水，以及未来 24 小时与 7 天预报；
+- 地点与天气先返回，城市百科卡随后单独补载，不阻塞面板；
+- 如果该点是城市，追加一张城市百科卡：
+  - 求闻百科 / 百度百科城市图片，经本地 `/api/v1/city/image` 代理缓存（失败自动切百度图，仍失败才显示首字占位）；
+  - 城市简介与首段百科摘要；
+  - 国家/地区、人口、面积、海拔等结构化事实；
+  - 百科条目链接与数据来源。
+- 城市识别优先使用点击到的矢量城市标注；否则使用逆地理编码返回的 `city`。随机“城市”模式会直接使用城市名；
+- 城市百科默认使用 **求闻百科**的摘要与图片，并用 **百度百科**补充人口、面积、行政区类别等事实；两者都失败时回退到 **Wikidata**；
+- 不再拉取维基百科整页 HTML：旧链路要下载约 2 MB 页面并等待 Wikidata + Commons，单次常需 5–8 秒；新链路通常 **0.1–0.5 秒**；
+- 文字结果在服务端缓存 15 分钟；图片经本地代理缓存 24 小时，避免图床防盗链/520；
+- 点击会把坐标发给 Open-Meteo / BigDataCloud，把城市名发给求闻百科 / 百度百科 / Wikidata；不会上传收藏或足迹。
 
 ### 3D 地形与山体阴影
 
@@ -234,7 +261,11 @@ WOYOU_PYTHON=proj_env/bin/python npm run test:e2e
 | RainViewer | 雷达回波 | 免费公共 API，瓦片支持 CORS |
 | KartaView | 街景照片 | 免费读取 API，无需 key；覆盖稀疏 |
 | Mapillary（可选） | 街景照片 | 需 access token；全景可环视 |
+| 求闻百科 | 城市摘要、图片 | CC BY-SA；官方 MediaWiki API；链接回条目 |
+| 百度百科 | 人口/面积/行政区等事实补充 | 内容版权百度；公开接口，可能限流或变更 |
+| Wikidata / Commons | 兜底事实与图片 | CC0 / 各图片许可；链接回 Commons |
 | Natural Earth | 陆地/城市随机数据 | 公有领域；110m 简化数据 |
+| 世界奇观清单 | 130 条奇观坐标与简介 | 本机 wonder-atlas 数据 + 编辑增补；2026-11-29 |
 
 > **CARTO** 自 2026 年起要求所有栅格瓦片携带 API Key，未配置时返回 “API KEY REQUIRED” 占位图，因此默认源已移除。若你有 key，可在 `sources.yaml` 加回，并在 URL 后追加 `?api_key=你的key`。
 
@@ -328,7 +359,7 @@ WOYOU_PYTHON=proj_env/bin/python npm run test:e2e
         │ 同源请求，无 CORS
 FastAPI（Python 3.11+）
   ├─ /tiles/{source}/{z}/{x}/{y}   瓦片代理 + 缓存 + PMTiles
-  ├─ /api/v1/*                     天气/网格/搜索/街景/收藏/导出
+  ├─ /api/v1/*                     天气/网格/搜索/街景/地点/收藏/导出
   ├─ /manifest.webmanifest /sw.js  PWA
   └─ SQLite + MBTiles
        设置 / 搜索缓存 / 健康 / 收藏 / 足迹
@@ -373,12 +404,12 @@ woyou/
     proxy.py             # 瓦片代理 + 健康探测
     pmtiles.py           # PMTiles v3 读取（内置）
   providers/
-    weather.py radar.py grid.py geocode.py streetview.py
+    weather.py radar.py grid.py geocode.py streetview.py encyclopedia.py
   static/
     css/style.css
     js/app.js map.js overlays.js bookmarks.js compare.js
        imagery.js health.js measure.js
-    data/                # Natural Earth 陆地/城市
+    data/                # Natural Earth 陆地/城市 + wonders.json
     vendor/              # maplibre / pannellum
     sw.js manifest.webmanifest icon-*.png
   templates/index.html
@@ -398,7 +429,7 @@ data/                    # 运行时生成，gitignore
 
 ## 开发、测试与发布
 
-- 后端：**40 个 pytest 用例**，覆盖 provider 解析、缓存裁剪、sources 合并、代理错误码、导出、PWA、打包一致性；
+- 后端：**48 个 pytest 用例**，覆盖 provider 解析、缓存裁剪、sources 合并、代理错误码、导出、PWA、打包一致性；
 - 前端：jsdom 交互回归覆盖图层、天气、收藏、时间轴、对比、测量、地形、导出、随机传送；
 - 真浏览器：Playwright 冒烟，含“地图未就绪时点击随机按钮”的回归；
 - 代码规范：`ruff check .`、ESLint、Prettier；
@@ -431,6 +462,9 @@ make build      # python -m build
 - PWA 只缓存应用壳，不缓存瓦片；离线底图请用导出的 MBTiles 或本地 PMTiles；
 - PMTiles 只支持 v3；矢量 PMTiles 必须提供 `layers`；
 - AWS DEM 在部分网络不可达，可在 `sources.yaml` 替换；
+- 城市百科通常 0.1–0.5 秒（求闻 + 百度）；两者失败时 Wikidata 兜底约 2–4 秒，之后走 15 分钟缓存；摘要失败时只有短描述与事实；
+- 世界奇观为 129 个代表坐标，不是精确边界/入口；国际空间站无固定坐标未绘制；
+- 奇观图片依赖网络百科，失败时显示类别占位；
 - 没有 3D 建筑、STAC 时序、Kiwix 离线百科；这些在 backlog 中，不承诺时间；
 - 离线导出默认禁止 Esri/OSM，且上限 4000 张；
 - 中国区域若使用天地图，请自行申请 key 并遵守条款；WGS-84 与 GCJ-02 不混用。

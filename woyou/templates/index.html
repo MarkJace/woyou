@@ -145,9 +145,9 @@
         type="button"
         class="layer-tool"
         id="weather-inspect-btn"
-        aria-label="地点天气：点击地点或搜索城市查看天气"
+        aria-label="地点信息：点击地图或搜索城市查看地点、天气与城市百科"
         aria-pressed="false"
-        data-tooltip="地点天气 · 开启后点击地点或搜索城市"
+        data-tooltip="地点信息 · 点击地图或搜索城市查看详情"
       ></button>
       <button
         type="button"
@@ -210,6 +210,24 @@
             >
             <input type="range" id="composite-opacity" min="10" max="100" value="55" />
           </div>
+        </section>
+
+        <section class="layer-section" id="wonders-section">
+          <h3>世界奇观 <span id="wonders-count">—</span></h3>
+          <label class="mini-check"
+            ><input type="checkbox" id="wonders-toggle" checked /><span>显示奇观标记</span></label
+          >
+          <div class="wonder-legend">
+            <span><i class="mountain"></i>山地</span>
+            <span><i class="water"></i>水域</span>
+            <span><i class="geology"></i>地质地貌</span>
+            <span><i class="ecology"></i>生态岛屿</span>
+            <span><i class="polar"></i>极地冰川</span>
+            <span><i class="religious"></i>宗教建筑</span>
+            <span><i class="heritage"></i>古迹城市</span>
+            <span><i class="engineering"></i>工程</span>
+          </div>
+          <p class="hint">点击标记查看图片与简介；国际空间站无固定地表坐标，未绘制。</p>
         </section>
 
         <section class="layer-section" id="annual-section">
@@ -430,8 +448,8 @@
           class="icon-btn small"
           id="wx-close"
           type="button"
-          aria-label="关闭天气卡片"
-          title="关闭天气卡片"
+          aria-label="关闭地点信息"
+          title="关闭地点信息"
         >
           ✕
         </button>
@@ -439,8 +457,8 @@
           class="icon-btn small"
           id="wx-refresh"
           type="button"
-          title="刷新天气"
-          aria-label="刷新天气"
+          title="刷新地点信息"
+          aria-label="刷新地点信息"
         >
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M20 11a8 8 0 1 0-2.3 5.7"></path>
@@ -449,23 +467,92 @@
         </button>
       </div>
 
-      <div class="wx-now">
-        <div class="wx-icon" id="wx-icon" aria-hidden="true"></div>
-        <div class="wx-temp"><span id="wx-temp">--</span><sup id="wx-unit">°C</sup></div>
-        <div class="wx-summary"><strong id="wx-desc">—</strong><span id="wx-range">—</span></div>
-      </div>
+      <div class="wx-scroll" id="wx-scroll">
+        <div class="place-meta">
+          <span class="place-kind" id="place-kind">—</span>
+          <span id="place-coords">—</span>
+          <button class="place-copy" id="place-copy" type="button">复制坐标</button>
+        </div>
 
-      <div class="wx-metrics">
-        <div><span>体感</span><strong id="wx-feels">—</strong></div>
-        <div><span>湿度</span><strong id="wx-humidity">—</strong></div>
-        <div><span>风</span><strong id="wx-wind">—</strong></div>
-        <div><span>降水</span><strong id="wx-precip">—</strong></div>
-      </div>
+        <article class="city-card hidden" id="city-card">
+          <div class="city-hero" id="city-hero">
+            <img id="city-image" alt="" decoding="async" referrerpolicy="no-referrer" hidden />
+            <span class="city-initial" id="city-initial" aria-hidden="true">城</span>
+            <a
+              class="city-image-link"
+              id="city-image-link"
+              href="#"
+              target="_blank"
+              rel="noopener noreferrer"
+              hidden
+              >图片来源</a
+            >
+          </div>
+          <div class="city-body">
+            <div class="city-kicker">城市百科</div>
+            <h3 id="city-title">—</h3>
+            <p class="city-desc" id="city-desc"></p>
+            <p class="city-extract" id="city-extract"></p>
+            <div class="city-facts" id="city-facts"></div>
+            <div class="city-links">
+              <a id="city-link" href="#" target="_blank" rel="noopener noreferrer" hidden
+                >查看百科 ↗</a
+              >
+              <span id="city-source">Wikidata</span>
+            </div>
+          </div>
+        </article>
 
-      <div class="wx-hours-head"><span>未来 24 小时</span><span id="wx-tz">—</span></div>
-      <div class="wx-hourly" id="wx-hourly"></div>
-      <div class="wx-daily" id="wx-daily"></div>
+        <div class="wx-now">
+          <div class="wx-icon" id="wx-icon" aria-hidden="true"></div>
+          <div class="wx-temp"><span id="wx-temp">--</span><sup id="wx-unit">°C</sup></div>
+          <div class="wx-summary"><strong id="wx-desc">—</strong><span id="wx-range">—</span></div>
+        </div>
+
+        <div class="wx-metrics">
+          <div><span>体感</span><strong id="wx-feels">—</strong></div>
+          <div><span>湿度</span><strong id="wx-humidity">—</strong></div>
+          <div><span>风</span><strong id="wx-wind">—</strong></div>
+          <div><span>降水</span><strong id="wx-precip">—</strong></div>
+        </div>
+
+        <div class="wx-hours-head"><span>未来 24 小时</span><span id="wx-tz">—</span></div>
+        <div class="wx-hourly" id="wx-hourly"></div>
+        <div class="wx-daily" id="wx-daily"></div>
+      </div>
     </section>
+
+    <aside class="panel wonder-panel hidden" id="wonder-panel" aria-live="polite">
+      <div class="wonder-hero" id="wonder-hero">
+        <img id="wonder-image" alt="" decoding="async" referrerpolicy="no-referrer" hidden />
+        <div class="wonder-hero-fallback" id="wonder-hero-fallback">
+          <span id="wonder-mark" aria-hidden="true">▲</span>
+        </div>
+        <button
+          class="icon-btn small wonder-close"
+          id="wonder-close"
+          type="button"
+          aria-label="关闭奇观详情"
+          title="关闭奇观详情"
+        >
+          ✕
+        </button>
+        <span class="wonder-badge" id="wonder-badge">自然奇观</span>
+      </div>
+      <div class="wonder-body">
+        <div class="wonder-kicker" id="wonder-kicker">世界奇观</div>
+        <h2 id="wonder-title">—</h2>
+        <p class="wonder-sub" id="wonder-sub">—</p>
+        <p class="wonder-desc" id="wonder-desc"></p>
+        <div class="wonder-facts" id="wonder-facts"></div>
+        <div class="wonder-foot">
+          <span id="wonder-source">数据：世界奇观清单 2026-11-29</span>
+          <a id="wonder-image-link" href="#" target="_blank" rel="noopener noreferrer" hidden
+            >图片来源</a
+          >
+        </div>
+      </div>
+    </aside>
 
     <div class="timeline hidden" id="timeline">
       <button class="play-btn" id="radar-play" type="button" aria-label="播放雷达动画">▶</button>
