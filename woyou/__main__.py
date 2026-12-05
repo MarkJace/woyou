@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import platform
 import shutil
@@ -275,8 +276,35 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--data-dir", default=None, help="数据目录（缓存与设置）")
     parser.add_argument("--no-browser", action="store_true", help="不自动打开浏览器")
     parser.add_argument("--reload", action="store_true", help="开发模式：代码变更自动重载")
+    parser.add_argument(
+        "--allow-lan",
+        action="store_true",
+        help="允许监听非回环地址（局域网可访问；无账号体系，请自行确认网络环境）",
+    )
     parser.add_argument("--version", action="version", version=f"卧游 Woyou {__version__}")
     args = parser.parse_args(argv)
+
+    loopback = {"127.0.0.1", "localhost", "::1", "[::1]"}
+    if args.host not in loopback and not args.allow_lan:
+        print(
+            "\n  出于安全考虑，默认只监听本机（127.0.0.1）。\n"
+            f"  如需监听 {args.host}，请显式加上 --allow-lan；"
+            "该模式没有账号鉴权，请只在可信局域网使用。\n",
+            file=sys.stderr,
+            flush=True,
+        )
+        return 2
+    if args.allow_lan:
+        os.environ["WOYOU_ALLOWED_HOSTS"] = json.dumps(["*"])
+        print(
+            "\n  警告：已启用 --allow-lan，局域网内可访问；服务没有账号鉴权。\n",
+            file=sys.stderr,
+            flush=True,
+        )
+    elif args.host not in {"127.0.0.1", "localhost"}:
+        os.environ["WOYOU_ALLOWED_HOSTS"] = json.dumps(
+            sorted({"127.0.0.1", "localhost", args.host})
+        )
 
     port = _find_port(args.host, args.port)
     os.environ["WOYOU_HOST"] = args.host

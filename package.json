@@ -1,6 +1,6 @@
 {
   "name": "woyou-dev",
-  "version": "0.9.6",
+  "version": "0.10.0",
   "private": true,
   "description": "卧游 Woyou — 前端测试与 lint 工具链",
   "scripts": {

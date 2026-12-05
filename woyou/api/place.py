@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from urllib.parse import urlparse
+from urllib.parse import urljoin, urlparse
 
 import httpx
 from fastapi import APIRouter, HTTPException, Query, Request
@@ -145,6 +145,53 @@ async def api_city(
     return {**result, "cached": False}
 
 
+async def _fetch_image(
+    client: httpx.AsyncClient, url: str, headers: dict[str, str] | None = None
+) -> tuple[bytes, str] | None:
+    """逐跳校验图片重定向，并流式限制体积，避免被图床 302 到内网。"""
+    current = url
+    base_headers = dict(headers or {})
+    for _ in range(3):
+        parsed = urlparse(current)
+        if parsed.scheme not in {"http", "https"} or parsed.hostname not in IMAGE_HOSTS:
+            return None
+        hop_headers = dict(base_headers)
+        referer = _IMAGE_REFERERS.get(parsed.hostname or "")
+        if referer:
+            hop_headers["Referer"] = referer
+        async with client.stream(
+            "GET",
+            current,
+            headers=hop_headers,
+            timeout=10.0,
+            follow_redirects=False,
+        ) as response:
+            if response.status_code in {301, 302, 303, 307, 308}:
+                location = response.headers.get("location")
+                if not location:
+                    return None
+                current = urljoin(current, location)
+                continue
+            if response.status_code != 200:
+                return None
+            content_type = (
+                response.headers.get("content-type") or "image/jpeg"
+            ).split(";")[0].strip()
+            if not content_type.startswith("image/"):
+                return None
+            chunks: list[bytes] = []
+            total = 0
+            async for chunk in response.aiter_bytes():
+                total += len(chunk)
+                if total > MAX_IMAGE_BYTES:
+                    return None
+                chunks.append(chunk)
+            if not chunks:
+                return None
+            return b"".join(chunks), content_type
+    return None
+
+
 @router.get("/city/image")
 async def api_city_image(
     request: Request,
@@ -163,22 +210,17 @@ async def api_city_image(
             media_type=content_type,
             headers={"Cache-Control": "public, max-age=86400"},
         )
-    headers = {}
-    referer = _IMAGE_REFERERS.get(parsed.hostname or "")
-    if referer:
-        headers["Referer"] = referer
     try:
-        response = await state.http.get(url, headers=headers, timeout=10.0)
-        response.raise_for_status()
+        result = await _fetch_image(state.http, url)
     except httpx.HTTPError as exc:
         log.info("城市图片代理失败（%s）：%s", parsed.hostname, exc)
         raise HTTPException(status_code=502, detail="图片暂时不可用") from exc
-    content_type = (response.headers.get("content-type") or "image/jpeg").split(";")[0]
-    if not content_type.startswith("image/") or len(response.content) > MAX_IMAGE_BYTES:
-        raise HTTPException(status_code=502, detail="图片格式不可用")
-    state.image_cache.set(url, (response.content, content_type))
+    if result is None:
+        raise HTTPException(status_code=502, detail="图片格式或来源不可用")
+    body, content_type = result
+    state.image_cache.set(url, (body, content_type))
     return Response(
-        content=response.content,
+        content=body,
         media_type=content_type,
         headers={"Cache-Control": "public, max-age=86400"},
     )

@@ -17,6 +17,7 @@ const LABEL_LAYER_IDS = [
 ];
 const LABEL_TEXT = ["coalesce", ["get", "name:zh"], ["get", "name:latin"], ["get", "name"]];
 const WONDER_LAYER_IDS = ["wonders-clusters", "wonders-points"];
+const VOLCANO_LAYER_IDS = ["volcanoes-clusters", "volcanoes-points"];
 const RIVER_LAYER_IDS = [
   "river-basins-fill",
   "river-basins-outline",
@@ -51,8 +52,10 @@ export class WoyouMap {
     this.onMouseMove = options.onMouseMove;
     this.onStreetviewClick = options.onStreetviewClick;
     this.onWonderClick = options.onWonderClick;
+    this.onVolcanoClick = options.onVolcanoClick;
     this.onRiverClick = options.onRiverClick;
     this.wondersVisible = true;
+    this.volcanoesVisible = false;
     this.riversVisible = false;
     this._svBound = false;
     this._riverBound = false;
@@ -90,6 +93,46 @@ export class WoyouMap {
 
     this.map.on("click", (event) => {
       let city = null;
+      try {
+        const layers = VOLCANO_LAYER_IDS.filter((id) => this.map.getLayer(id));
+        if (layers.length) {
+          const features = this.map.queryRenderedFeatures(event.point, { layers });
+          const feature = features[0];
+          if (feature) {
+            const props = feature.properties || {};
+            if (props.cluster) {
+              const source = this.map.getSource("volcanoes");
+              const clusterId = props.cluster_id;
+              if (source && clusterId !== undefined) {
+                source
+                  .getClusterExpansionZoom(clusterId)
+                  .then((zoom) => {
+                    this.map.flyTo({
+                      center: feature.geometry.coordinates,
+                      zoom: Math.min(zoom + 0.2, 10),
+                    });
+                  })
+                  .catch(() => {});
+              }
+            } else if (props.id) {
+              this.onVolcanoClick?.(props);
+            }
+            return;
+          }
+        }
+      } catch {
+        /* 样式尚未就绪时忽略拾取失败 */
+      }
+      try {
+        if (this._pickNaturePoint(event, "lakes")) return;
+      } catch {
+        /* 样式尚未就绪时忽略拾取失败 */
+      }
+      try {
+        if (this._pickNaturePoint(event, "mountains")) return;
+      } catch {
+        /* 样式尚未就绪时忽略拾取失败 */
+      }
       try {
         const layers = WONDER_LAYER_IDS.filter((id) => this.map.getLayer(id));
         if (layers.length) {
@@ -515,6 +558,212 @@ export class WoyouMap {
     const value = visible ? "visible" : "none";
     for (const id of [...WONDER_LAYER_IDS, "wonders-cluster-count"]) {
       if (this.map.getLayer(id)) this.map.setLayoutProperty(id, "visibility", value);
+    }
+  }
+
+  async loadVolcanoes(data) {
+    await this.ready;
+    if (this.map.getSource("volcanoes")) {
+      this.map.getSource("volcanoes").setData(data);
+      this.setVolcanoesVisible(this.volcanoesVisible);
+      return;
+    }
+    this.map.addSource("volcanoes", {
+      type: "geojson",
+      data,
+      cluster: true,
+      clusterMaxZoom: 6,
+      clusterRadius: 44,
+    });
+    this.map.addLayer({
+      id: "volcanoes-clusters",
+      type: "circle",
+      source: "volcanoes",
+      filter: ["has", "point_count"],
+      paint: {
+        "circle-color": "#9a3412",
+        "circle-radius": ["step", ["get", "point_count"], 14, 10, 18, 30, 22],
+        "circle-stroke-width": 2,
+        "circle-stroke-color": "#ffffff",
+        "circle-opacity": 0.92,
+      },
+    });
+    this.map.addLayer({
+      id: "volcanoes-cluster-count",
+      type: "symbol",
+      source: "volcanoes",
+      filter: ["has", "point_count"],
+      layout: {
+        "text-field": ["get", "point_count_abbreviated"],
+        "text-font": ["Noto Sans Bold"],
+        "text-size": 11,
+        "text-allow-overlap": true,
+      },
+      paint: { "text-color": "#ffffff" },
+    });
+    this.map.addLayer({
+      id: "volcanoes-points",
+      type: "circle",
+      source: "volcanoes",
+      filter: ["!", ["has", "point_count"]],
+      paint: {
+        "circle-color": [
+          "match",
+          ["get", "status"],
+          "活跃",
+          "#dc2626",
+          "休眠",
+          "#d97706",
+          "#7a8699",
+        ],
+        "circle-radius": ["interpolate", ["linear"], ["zoom"], 2, 4.5, 6, 6.5, 12, 9],
+        "circle-stroke-width": 2,
+        "circle-stroke-color": "#ffffff",
+        "circle-opacity": 0.96,
+      },
+    });
+    if (!this._volcanoBound) {
+      this.map.on("mouseenter", "volcanoes-points", () => {
+        this.map.getCanvas().style.cursor = "pointer";
+      });
+      this.map.on("mouseleave", "volcanoes-points", () => {
+        this.map.getCanvas().style.cursor = "";
+      });
+      this._volcanoBound = true;
+    }
+    this.setVolcanoesVisible(this.volcanoesVisible);
+  }
+
+  setVolcanoesVisible(visible) {
+    this.volcanoesVisible = visible;
+    if (!this.map.getLayer("volcanoes-points")) return;
+    const value = visible ? "visible" : "none";
+    for (const id of [...VOLCANO_LAYER_IDS, "volcanoes-cluster-count"]) {
+      if (this.map.getLayer(id)) this.map.setLayoutProperty(id, "visibility", value);
+    }
+  }
+
+  _pickNaturePoint(event, id) {
+    const layers = [`${id}-clusters`, `${id}-points`].filter((layer) => this.map.getLayer(layer));
+    if (!layers.length) return false;
+    const feature = this.map.queryRenderedFeatures(event.point, { layers })[0];
+    if (!feature) return false;
+    const props = feature.properties || {};
+    if (props.cluster) {
+      this._expandCluster(id, feature, 9);
+    } else if (props.id) {
+      this._natureCallbacks?.[id]?.(props);
+    }
+    return true;
+  }
+
+  _expandCluster(sourceId, feature, maxZoom) {
+    const source = this.map.getSource(sourceId);
+    const clusterId = feature.properties?.cluster_id;
+    if (!source || clusterId === undefined) return;
+    source
+      .getClusterExpansionZoom(clusterId)
+      .then((zoom) => {
+        this.map.flyTo({
+          center: feature.geometry.coordinates,
+          zoom: Math.min(zoom + 0.2, maxZoom),
+        });
+      })
+      .catch(() => {});
+  }
+
+  async loadNaturePoints(options) {
+    const { id, data, color, clusterColor = "#475569", radius = 5.5 } = options;
+    await this.ready;
+    this._natureCallbacks ||= {};
+    this._natureVisible ||= {};
+    this._natureCallbacks[id] = options.onClick;
+    if (!(id in this._natureVisible)) this._natureVisible[id] = false;
+
+    const existing = this.map.getSource(id);
+    if (existing) {
+      existing.setData(data);
+      this.setNatureVisible(id, this._natureVisible[id]);
+      return;
+    }
+
+    this.map.addSource(id, {
+      type: "geojson",
+      data,
+      cluster: true,
+      clusterMaxZoom: 6,
+      clusterRadius: 44,
+    });
+    this.map.addLayer({
+      id: `${id}-clusters`,
+      type: "circle",
+      source: id,
+      filter: ["has", "point_count"],
+      paint: {
+        "circle-color": clusterColor,
+        "circle-radius": ["step", ["get", "point_count"], 14, 10, 18, 30, 22],
+        "circle-stroke-width": 2,
+        "circle-stroke-color": "#ffffff",
+        "circle-opacity": 0.92,
+      },
+    });
+    this.map.addLayer({
+      id: `${id}-cluster-count`,
+      type: "symbol",
+      source: id,
+      filter: ["has", "point_count"],
+      layout: {
+        "text-field": ["get", "point_count_abbreviated"],
+        "text-font": ["Noto Sans Bold"],
+        "text-size": 11,
+        "text-allow-overlap": true,
+      },
+      paint: { "text-color": "#ffffff" },
+    });
+    this.map.addLayer({
+      id: `${id}-points`,
+      type: "circle",
+      source: id,
+      filter: ["!", ["has", "point_count"]],
+      paint: {
+        "circle-color": color,
+        "circle-radius": [
+          "interpolate",
+          ["linear"],
+          ["zoom"],
+          2,
+          radius,
+          6,
+          radius + 2,
+          12,
+          radius + 4,
+        ],
+        "circle-stroke-width": 2,
+        "circle-stroke-color": "#ffffff",
+        "circle-opacity": 0.96,
+      },
+    });
+    this._natureHoverBound ||= new Set();
+    if (!this._natureHoverBound.has(id)) {
+      this.map.on("mouseenter", `${id}-points`, () => {
+        this.map.getCanvas().style.cursor = "pointer";
+      });
+      this.map.on("mouseleave", `${id}-points`, () => {
+        this.map.getCanvas().style.cursor = "";
+      });
+      this._natureHoverBound.add(id);
+    }
+    this.setNatureVisible(id, this._natureVisible[id]);
+  }
+
+  setNatureVisible(id, visible) {
+    this._natureVisible ||= {};
+    this._natureVisible[id] = visible;
+    const value = visible ? "visible" : "none";
+    for (const layer of [`${id}-clusters`, `${id}-cluster-count`, `${id}-points`]) {
+      if (this.map.getLayer(layer)) {
+        this.map.setLayoutProperty(layer, "visibility", value);
+      }
     }
   }
 

@@ -1,10 +1,14 @@
-import { WoyouMap } from "./map.js";
-import { WeatherOverlays } from "./overlays.js";
-import { BookmarksPanel } from "./bookmarks.js";
-import { CompareView } from "./compare.js";
-import { HealthPanel } from "./health.js";
-import { MeasureTool } from "./measure.js";
-import { YearTimeline } from "./imagery.js";
+// 修改前端模块时同步更新这里和下面 import 的 ?v=，避免新旧模块混用。
+import { WoyouMap } from "./map.js?v=20261206";
+import { WeatherOverlays } from "./overlays.js?v=20261206";
+import { BookmarksPanel } from "./bookmarks.js?v=20261206";
+import { CompareView } from "./compare.js?v=20261206";
+import { HealthPanel } from "./health.js?v=20261206";
+import { MeasureTool } from "./measure.js?v=20261206";
+import { YearTimeline } from "./imagery.js?v=20261206";
+import { PrefetchScheduler } from "./prefetch.js?v=20261206";
+
+const bootAt = performance.now();
 
 const $ = (id) => document.getElementById(id);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
@@ -88,12 +92,35 @@ const state = {
   riversVisible: false,
   riversLoaded: false,
   riversLoading: null,
+  riversRequest: 0,
+  volcanoes: [],
+  volcanoesVisible: store.get("volcanoes", false),
+  volcanoesLoaded: false,
+  volcanoesLoading: null,
+  volcanoesRequest: 0,
+  volcanoError: "",
+  lakes: [],
+  lakesVisible: store.get("lakes", false),
+  lakesLoaded: false,
+  lakesLoading: null,
+  lakesRequest: 0,
+  lakeError: "",
+  mountains: [],
+  mountainsVisible: store.get("mountains", false),
+  mountainsLoaded: false,
+  mountainsLoading: null,
+  mountainsRequest: 0,
+  mountainError: "",
   wonderId: null,
   wonderRequestId: 0,
   measure: null,
   exportJob: null,
   exportTimer: null,
   exportBbox: null,
+  prefetch: null,
+  prefetchEnabled: store.get("prefetch", true),
+  prefetchAvailable: true,
+  perf: {},
   urlReady: false,
   shareTimer: null,
   compare: null,
@@ -212,7 +239,7 @@ async function init() {
     ["weather-inspect-btn", "weather"],
     ["terrain-btn", "terrain"],
     ["wonders-btn", "wonders"],
-    ["river-btn", "river"],
+    ["nature-btn", "nature"],
     ["measure-btn", "measure"],
     ["export-btn", "export"],
     ["bookmarks-btn", "bookmarks"],
@@ -233,6 +260,11 @@ async function init() {
       : ["kartaview"];
   if (!state.svProviders.includes(state.svProvider)) {
     state.svProvider = svConfig.default || state.svProviders[0];
+  }
+  const prefetchConfig = config.prefetch || {};
+  if (prefetchConfig.enabled === false) {
+    state.prefetchEnabled = false;
+    state.prefetchAvailable = false;
   }
 
   const params = new URLSearchParams(window.location.search);
@@ -288,6 +320,9 @@ async function init() {
 
   initMap(view);
   initRivers();
+  initVolcanoes();
+  initLakes();
+  initMountains();
   initWonders();
   if (state.composite && state.baseExtras.size) applyComposite();
   state.overlays = new WeatherOverlays(state.map.map, {
@@ -308,6 +343,14 @@ async function init() {
   // 健康检查会并发探测 12 个上游源，等首屏瓦片稳定后再跑，避免抢占连接。
   scheduleHealthCheck();
   if ("serviceWorker" in navigator) {
+    const hadController = Boolean(navigator.serviceWorker.controller);
+    let refreshing = false;
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+      // 新版本 Service Worker 接管后主动刷新一次，避免旧 app.js/map.js 混用。
+      if (!hadController || refreshing) return;
+      refreshing = true;
+      window.location.reload();
+    });
     navigator.serviceWorker.register("/sw.js").catch(() => {
       /* 本地 HTTP 或隐私模式下不可用，不影响主流程 */
     });
@@ -328,11 +371,18 @@ function initMap(view) {
       openStreetview(id);
     },
     onWonderClick: (props) => openWonderById(props.id),
+    onVolcanoClick: (props) => openVolcanoById(props.id),
     onRiverClick: (props) => openRiver(props),
   });
   state.map.ready.then(() => {
+    state.perf.mapReadyMs = Math.round(performance.now() - bootAt);
     updateStatus();
     updateAttribution();
+    try {
+      state.prefetch?.schedule(state.map.getBounds(), state.map.getZoom());
+    } catch {
+      /* 首屏预取失败不影响地图 */
+    }
   });
 }
 
@@ -385,6 +435,16 @@ function initExtras() {
   });
   $("measure-btn").addEventListener("click", () => state.measure.toggle());
 
+  state.prefetch = new PrefetchScheduler({
+    enabled: state.prefetchEnabled,
+    getSources: () => {
+      const ids = [state.base];
+      if (state.composite) ids.push(...state.baseExtras);
+      if (state.compare?.enabled && state.compareRight) ids.push(state.compareRight);
+      return ids.filter((id) => state.sources.some((source) => source.id === id));
+    },
+  });
+
   const coordSelect = $("coord-format");
   coordSelect.value = state.coordFormat;
   coordSelect.addEventListener("change", () => {
@@ -412,7 +472,7 @@ function initExtras() {
   initCompareUI();
   initTerrain();
   initElevationUI();
-  initRiversUI();
+  initNatureUI();
   initExportUI();
   bindShare();
   bindTileHealth();
@@ -423,6 +483,18 @@ function initExtras() {
     record.addEventListener("change", () => {
       state.recordVisits = record.checked;
       store.set("recordVisits", state.recordVisits);
+    });
+  }
+
+  const prefetchToggle = $("prefetch-toggle");
+  if (prefetchToggle) {
+    prefetchToggle.checked = state.prefetchEnabled;
+    prefetchToggle.disabled = !state.prefetchAvailable;
+    prefetchToggle.addEventListener("change", () => {
+      state.prefetchEnabled = prefetchToggle.checked;
+      store.set("prefetch", state.prefetchEnabled);
+      state.prefetch?.setEnabled(state.prefetchEnabled);
+      toast(state.prefetchEnabled ? "视口预取已开启" : "视口预取已关闭");
     });
   }
 }
@@ -504,38 +576,428 @@ async function ensureRivers() {
   return state.riversLoading;
 }
 
-function initRiversUI() {
-  const button = $("river-btn");
-  const toggle = $("rivers-toggle");
-  if (!button || !toggle) return;
-  toggle.checked = state.rivers;
-  button.addEventListener("click", () => {
-    void setRivers(!state.rivers);
-  });
-  toggle.addEventListener("change", () => {
-    void setRivers(toggle.checked);
-  });
-  state.map.ready.then(() => {
-    state.map.setRiversVisible(state.rivers);
+async function initVolcanoes() {
+  if (state.volcanoesVisible) await ensureVolcanoes();
+}
+
+function volcanoGeoJSON(items) {
+  return {
+    type: "FeatureCollection",
+    features: items
+      .filter((item) => item.lat !== null && item.lon !== null)
+      .map((item) => ({
+        type: "Feature",
+        geometry: { type: "Point", coordinates: [item.lon, item.lat] },
+        properties: {
+          id: item.id,
+          name: item.name,
+          type: item.type,
+          status: item.status,
+          elevation: item.elevation,
+          lastEruption: item.lastEruption,
+          country: item.country,
+        },
+      })),
+  };
+}
+
+async function ensureVolcanoes() {
+  if (state.volcanoesLoaded) return true;
+  if (!state.volcanoesLoading) {
+    state.volcanoesLoading = (async () => {
+      if (typeof state.map.loadVolcanoes !== "function") {
+        throw new Error("地图模块仍是旧版本（map.js 缺少火山图层），请强制刷新页面");
+      }
+      state.volcanoError = "";
+      const data = await getJSON("/static/data/volcanoes.json");
+      state.volcanoes = Array.isArray(data.items) ? data.items : [];
+      for (const el of $$("[data-volcano-count]")) {
+        el.textContent = `${state.volcanoes.length} 座`;
+      }
+      await state.map.loadVolcanoes(volcanoGeoJSON(state.volcanoes));
+      state.volcanoesLoaded = true;
+      state.map.setVolcanoesVisible(state.volcanoesVisible);
+      return true;
+    })()
+      .catch((error) => {
+        state.volcanoError = error?.message || String(error);
+        console.error("火山数据加载失败：", error);
+        return false;
+      })
+      .finally(() => {
+        state.volcanoesLoading = null;
+      });
+  }
+  return state.volcanoesLoading;
+}
+
+async function initLakes() {
+  if (state.lakesVisible) await ensureLakes();
+}
+
+function lakeGeoJSON(items) {
+  return {
+    type: "FeatureCollection",
+    features: items
+      .filter((item) => item.lat !== null && item.lon !== null)
+      .map((item) => ({
+        type: "Feature",
+        geometry: { type: "Point", coordinates: [item.lon, item.lat] },
+        properties: { id: item.id, name: item.name, type: item.type },
+      })),
+  };
+}
+
+async function ensureLakes() {
+  if (state.lakesLoaded) return true;
+  if (!state.lakesLoading) {
+    state.lakesLoading = (async () => {
+      if (typeof state.map.loadNaturePoints !== "function") {
+        throw new Error("地图模块仍是旧版本（map.js 缺少自然地理点图层），请强制刷新页面");
+      }
+      state.lakeError = "";
+      const data = await getJSON("/static/data/lakes.json");
+      state.lakes = Array.isArray(data.items) ? data.items : [];
+      for (const el of $$("[data-lake-count]")) {
+        el.textContent = `${state.lakes.length} 个`;
+      }
+      await state.map.loadNaturePoints({
+        id: "lakes",
+        data: lakeGeoJSON(state.lakes),
+        color: "#1d7fd6",
+        clusterColor: "#0f5fa8",
+        radius: 5,
+        onClick: (props) => openLakeById(props.id),
+      });
+      state.lakesLoaded = true;
+      state.map.setNatureVisible?.("lakes", state.lakesVisible);
+      return true;
+    })()
+      .catch((error) => {
+        state.lakeError = error?.message || String(error);
+        console.error("湖泊数据加载失败：", error);
+        return false;
+      })
+      .finally(() => {
+        state.lakesLoading = null;
+      });
+  }
+  return state.lakesLoading;
+}
+
+async function setLakes(enabled) {
+  const request = ++state.lakesRequest;
+  if (enabled) {
+    const loaded = await ensureLakes();
+    if (request !== state.lakesRequest) return;
+    if (!loaded) {
+      toast(`湖泊数据加载失败：${state.lakeError || "请稍后重试"}`);
+      enabled = false;
+    }
+  }
+  if (request !== state.lakesRequest) return;
+  state.lakesVisible = enabled;
+  store.set("lakes", enabled);
+  for (const toggle of [$("lakes-toggle"), $("nature-lakes-toggle")]) {
+    if (toggle) toggle.checked = enabled;
+  }
+  state.map.setNatureVisible("lakes", enabled);
+  if (!enabled && state.wonderId?.startsWith("lake-")) hideWonder();
+  syncToolbar();
+  updateAttribution();
+  syncUrl();
+}
+
+function openLakeById(id) {
+  const lake = state.lakes.find((item) => item.id === id);
+  if (lake) openLake(lake);
+}
+
+function openLake(lake) {
+  openWonder({
+    id: `lake-${lake.id}`,
+    name: lake.name,
+    nameEn: lake.nameEn || "",
+    category: "natural",
+    categoryLabel: "自然地理",
+    groupLabel: "湖泊",
+    type: lake.type,
+    location: lake.location,
+    description: lake.description,
+    subtitle: [lake.type, lake.location].filter(Boolean).join(" · "),
+    kicker: "世界湖泊",
+    badge: "湖泊",
+    mark: "≈",
+    facts: [
+      ["类型", lake.type],
+      ["面积", `${Number(lake.areaKm2).toLocaleString("zh-CN")} km²`],
+      ["最大深度", `${Number(lake.maxDepthM).toLocaleString("zh-CN")} m`],
+      ["海拔", `${Number(lake.elevationM).toLocaleString("zh-CN")} m`],
+      ["国家/地区", lake.location],
+      ["坐标", formatCoords(lake.lat, lake.lon)],
+    ],
+    sourceText: "数据：全球主要湖泊清单（编辑整理）",
+    imageQuery: lake.imageQuery || lake.name,
   });
 }
 
+async function initMountains() {
+  if (state.mountainsVisible) await ensureMountains();
+}
+
+function mountainGeoJSON(items) {
+  return {
+    type: "FeatureCollection",
+    features: items
+      .filter((item) => item.lat !== null && item.lon !== null)
+      .map((item) => ({
+        type: "Feature",
+        geometry: { type: "Point", coordinates: [item.lon, item.lat] },
+        properties: { id: item.id, name: item.name, kind: item.kind },
+      })),
+  };
+}
+
+async function ensureMountains() {
+  if (state.mountainsLoaded) return true;
+  if (!state.mountainsLoading) {
+    state.mountainsLoading = (async () => {
+      if (typeof state.map.loadNaturePoints !== "function") {
+        throw new Error("地图模块仍是旧版本（map.js 缺少自然地理点图层），请强制刷新页面");
+      }
+      state.mountainError = "";
+      const data = await getJSON("/static/data/mountains.json");
+      state.mountains = Array.isArray(data.items) ? data.items : [];
+      for (const el of $$("[data-mountain-count]")) {
+        el.textContent = `${state.mountains.length} 个`;
+      }
+      await state.map.loadNaturePoints({
+        id: "mountains",
+        data: mountainGeoJSON(state.mountains),
+        color: ["match", ["get", "kind"], "range", "#b45309", "#5b6b7a"],
+        clusterColor: "#475569",
+        radius: 5.5,
+        onClick: (props) => openMountainById(props.id),
+      });
+      state.mountainsLoaded = true;
+      state.map.setNatureVisible?.("mountains", state.mountainsVisible);
+      return true;
+    })()
+      .catch((error) => {
+        state.mountainError = error?.message || String(error);
+        console.error("山峰数据加载失败：", error);
+        return false;
+      })
+      .finally(() => {
+        state.mountainsLoading = null;
+      });
+  }
+  return state.mountainsLoading;
+}
+
+async function setMountains(enabled) {
+  const request = ++state.mountainsRequest;
+  if (enabled) {
+    const loaded = await ensureMountains();
+    if (request !== state.mountainsRequest) return;
+    if (!loaded) {
+      toast(`山峰数据加载失败：${state.mountainError || "请稍后重试"}`);
+      enabled = false;
+    }
+  }
+  if (request !== state.mountainsRequest) return;
+  state.mountainsVisible = enabled;
+  store.set("mountains", enabled);
+  for (const toggle of [$("mountains-toggle"), $("nature-mountains-toggle")]) {
+    if (toggle) toggle.checked = enabled;
+  }
+  state.map.setNatureVisible("mountains", enabled);
+  if (!enabled && state.wonderId?.startsWith("mountain-")) hideWonder();
+  syncToolbar();
+  updateAttribution();
+  syncUrl();
+}
+
+function openMountainById(id) {
+  const mountain = state.mountains.find((item) => item.id === id);
+  if (mountain) openMountain(mountain);
+}
+
+function openMountain(mountain) {
+  const isRange = mountain.kind === "range";
+  const groupLabel = mountain.type === "高原" ? "高原" : isRange ? "山脉" : "山峰";
+  const height = `${Math.round(Number(mountain.elevation)).toLocaleString("zh-CN")} m`;
+  const facts = isRange
+    ? [
+        ["类型", mountain.type],
+        ["最高点", mountain.highestPoint || "—"],
+        ["最高海拔", height],
+        ["分布", mountain.location],
+        ["坐标", formatCoords(mountain.lat, mountain.lon)],
+      ]
+    : [
+        ["类型", mountain.type],
+        ["海拔", height],
+        ["所属山脉", mountain.range || "—"],
+        ["国家/地区", mountain.location],
+        ["坐标", formatCoords(mountain.lat, mountain.lon)],
+      ];
+  openWonder({
+    id: `mountain-${mountain.id}`,
+    name: mountain.name,
+    nameEn: mountain.nameEn || "",
+    category: "natural",
+    categoryLabel: "自然地理",
+    groupLabel,
+    type: mountain.type,
+    location: mountain.location,
+    description: mountain.description,
+    subtitle: [mountain.type, mountain.range || mountain.location].filter(Boolean).join(" · "),
+    kicker: "世界山峰与山脉",
+    badge: groupLabel,
+    mark: "▲",
+    facts,
+    sourceText: "数据：全球主要山峰与山脉清单（编辑整理）",
+    imageQuery: mountain.imageQuery || mountain.name,
+  });
+}
+
+function initNatureUI() {
+  const button = $("nature-btn");
+  if (!button) return;
+  const riversToggles = [$("rivers-toggle"), $("nature-rivers-toggle")].filter(Boolean);
+  const volcanoToggles = [$("volcanoes-toggle"), $("nature-volcanoes-toggle")].filter(Boolean);
+  const lakeToggles = [$("lakes-toggle"), $("nature-lakes-toggle")].filter(Boolean);
+  const mountainToggles = [$("mountains-toggle"), $("nature-mountains-toggle")].filter(Boolean);
+  for (const toggle of riversToggles) {
+    toggle.checked = state.rivers;
+    toggle.addEventListener("change", () => {
+      void setRivers(toggle.checked);
+    });
+  }
+  for (const toggle of volcanoToggles) {
+    toggle.checked = state.volcanoesVisible;
+    toggle.addEventListener("change", () => {
+      void setVolcanoes(toggle.checked);
+    });
+  }
+  for (const toggle of lakeToggles) {
+    toggle.checked = state.lakesVisible;
+    toggle.addEventListener("change", () => {
+      void setLakes(toggle.checked);
+    });
+  }
+  for (const toggle of mountainToggles) {
+    toggle.checked = state.mountainsVisible;
+    toggle.addEventListener("change", () => {
+      void setMountains(toggle.checked);
+    });
+  }
+  button.addEventListener("click", () => {
+    if ($("nature-panel").classList.contains("hidden")) openNaturePanel();
+    else closeNaturePanel();
+  });
+  $("nature-close")?.addEventListener("click", closeNaturePanel);
+  state.map.ready.then(() => {
+    state.map.setRiversVisible(state.rivers);
+    state.map.setVolcanoesVisible(state.volcanoesVisible);
+    state.map.setNatureVisible?.("lakes", state.lakesVisible);
+    state.map.setNatureVisible?.("mountains", state.mountainsVisible);
+  });
+}
+
+function openNaturePanel() {
+  $("nature-panel").classList.remove("hidden");
+  $("nature-btn").setAttribute("aria-expanded", "true");
+  state.bookmarks?.close();
+  closeExportPanel();
+  $("layer-panel").classList.remove("open");
+  $("layers-btn").setAttribute("aria-expanded", "false");
+}
+
+function closeNaturePanel() {
+  $("nature-panel").classList.add("hidden");
+  $("nature-btn").setAttribute("aria-expanded", "false");
+}
+
 async function setRivers(enabled) {
+  const request = ++state.riversRequest;
   if (enabled) {
     const loaded = await ensureRivers();
+    if (request !== state.riversRequest) return;
     if (!loaded) {
       toast("河流数据加载失败，请稍后重试");
       enabled = false;
     }
   }
+  if (request !== state.riversRequest) return;
   state.rivers = enabled;
   store.set("rivers", enabled);
-  $("rivers-toggle").checked = enabled;
+  for (const toggle of [$("rivers-toggle"), $("nature-rivers-toggle")]) {
+    if (toggle) toggle.checked = enabled;
+  }
   state.map.setRiversVisible(enabled);
   if (!enabled) state.map.clearSelectedBasins();
-  $("river-btn").classList.toggle("active", enabled);
+  if (!enabled && state.wonderId?.startsWith("river-")) hideWonder();
+  syncToolbar();
   updateAttribution();
   syncUrl();
+}
+
+async function setVolcanoes(enabled) {
+  const request = ++state.volcanoesRequest;
+  if (enabled) {
+    const loaded = await ensureVolcanoes();
+    if (request !== state.volcanoesRequest) return;
+    if (!loaded) {
+      toast(`火山数据加载失败：${state.volcanoError || "请稍后重试"}`);
+      enabled = false;
+    }
+  }
+  if (request !== state.volcanoesRequest) return;
+  state.volcanoesVisible = enabled;
+  store.set("volcanoes", enabled);
+  for (const toggle of [$("volcanoes-toggle"), $("nature-volcanoes-toggle")]) {
+    if (toggle) toggle.checked = enabled;
+  }
+  state.map.setVolcanoesVisible(enabled);
+  if (!enabled && state.wonderId?.startsWith("volcano-")) hideWonder();
+  syncToolbar();
+  updateAttribution();
+  syncUrl();
+}
+
+function openVolcanoById(id) {
+  const volcano = state.volcanoes.find((item) => item.id === id);
+  if (volcano) openVolcano(volcano);
+}
+
+function openVolcano(volcano) {
+  openWonder({
+    id: `volcano-${volcano.id}`,
+    name: volcano.name,
+    nameEn: volcano.nameEn || "",
+    category: "natural",
+    categoryLabel: "自然地理",
+    groupLabel: "火山",
+    type: volcano.type,
+    location: volcano.location,
+    description: volcano.description,
+    subtitle: [volcano.type, volcano.status, volcano.country].filter(Boolean).join(" · "),
+    kicker: "世界火山",
+    badge: "火山",
+    mark: "▲",
+    facts: [
+      ["类型", volcano.type],
+      ["海拔", `${Number(volcano.elevation).toLocaleString("zh-CN")} m`],
+      ["最近喷发", volcano.lastEruption || "未知"],
+      ["状态", volcano.status],
+      ["国家/地区", volcano.location],
+      ["坐标", formatCoords(volcano.lat, volcano.lon)],
+    ],
+    sourceText: "数据：世界主要火山清单（编辑整理）",
+    imageQuery: volcano.imageQuery || volcano.name,
+  });
 }
 
 function openRiver(props) {
@@ -683,6 +1145,7 @@ function initExportUI() {
   minSelect.addEventListener("change", () => updateExportEstimate());
   maxSelect.addEventListener("change", () => updateExportEstimate());
   $("export-start").addEventListener("click", () => startExport());
+  $("export-cancel").addEventListener("click", () => cancelExport());
   if (state.config?.export?.max_tiles) {
     $("export-limit").textContent = String(state.config.export.max_tiles);
   }
@@ -723,6 +1186,7 @@ function toggleExportPanel(force) {
   }
   revealPanel(panel, "export-btn");
   state.bookmarks?.close();
+  closeNaturePanel();
   $("layer-panel").classList.remove("open");
   $("layers-btn").setAttribute("aria-expanded", "false");
   const bounds = state.map.getBounds();
@@ -841,20 +1305,47 @@ async function startExport() {
   }
 }
 
+async function cancelExport() {
+  const job = state.exportJob;
+  if (!job || job.status !== "running") return;
+  const button = $("export-cancel");
+  button.disabled = true;
+  button.textContent = "取消中…";
+  try {
+    state.exportJob = await sendJSON(`/api/v1/export/${job.id}/cancel`, "POST");
+    renderExportJob(state.exportJob);
+  } catch (error) {
+    toast(`取消失败：${error.message}`);
+    button.disabled = false;
+    button.textContent = "取消任务";
+  }
+}
+
 function renderExportJob(job) {
   const total = job.total || 0;
   const percent = total ? Math.min(100, (job.done / total) * 100) : 0;
   $("export-bar").style.width = `${percent}%`;
+  const cancel = $("export-cancel");
+  const running = job.status === "running";
+  cancel.classList.toggle("hidden", !running);
+  cancel.disabled = Boolean(job.cancelling);
+  cancel.textContent = job.cancelling ? "取消中…" : "取消任务";
   $("export-status").textContent =
     job.status === "done"
       ? `完成：${job.done} 张${job.failed ? `，失败 ${job.failed} 张` : ""} · ${formatBytes(job.bytes)}`
       : job.status === "error"
         ? `失败：${job.error || "未知错误"}`
-        : `已抓取 ${job.done} / ${total} 张${job.failed ? ` · 失败 ${job.failed}` : ""}`;
+        : job.status === "cancelled"
+          ? `已取消：已抓取 ${job.done} / ${total} 张`
+          : job.cancelling
+            ? `正在取消（已抓取 ${job.done} / ${total} 张）`
+            : `已抓取 ${job.done} / ${total} 张${job.failed ? ` · 失败 ${job.failed}` : ""}`;
   const link = $("export-download");
   if (job.status === "done") {
     link.href = `/api/v1/export/${job.id}/download`;
     link.classList.remove("hidden");
+  } else {
+    link.classList.add("hidden");
   }
 }
 
@@ -869,6 +1360,8 @@ function pollExport(jobId) {
         pollExport(jobId);
       } else if (job.status === "done") {
         toast(`离线包已生成，共 ${job.done} 张瓦片`);
+      } else if (job.status === "cancelled") {
+        toast("导出已取消");
       }
     } catch (error) {
       $("export-status").textContent = `查询失败：${error.message}`;
@@ -933,6 +1426,12 @@ function syncUrl() {
   }
   if (state.rivers) url.searchParams.set("rivers", "1");
   else url.searchParams.delete("rivers");
+  if (state.volcanoesVisible) url.searchParams.set("volcanoes", "1");
+  else url.searchParams.delete("volcanoes");
+  if (state.lakesVisible) url.searchParams.set("lakes", "1");
+  else url.searchParams.delete("lakes");
+  if (state.mountainsVisible) url.searchParams.set("mountains", "1");
+  else url.searchParams.delete("mountains");
   const layers = activeLayers();
   if (layers.length) url.searchParams.set("layer", layers.join(","));
   else url.searchParams.delete("layer");
@@ -1036,6 +1535,21 @@ function applyDeepLink() {
     state.rivers = true;
     $("rivers-toggle").checked = true;
     void setRivers(true);
+  }
+  if (new URLSearchParams(window.location.search).get("volcanoes") === "1") {
+    state.volcanoesVisible = true;
+    $("volcanoes-toggle").checked = true;
+    void setVolcanoes(true);
+  }
+  if (new URLSearchParams(window.location.search).get("lakes") === "1") {
+    state.lakesVisible = true;
+    $("lakes-toggle").checked = true;
+    void setLakes(true);
+  }
+  if (new URLSearchParams(window.location.search).get("mountains") === "1") {
+    state.mountainsVisible = true;
+    $("mountains-toggle").checked = true;
+    void setMountains(true);
   }
   if (new URLSearchParams(window.location.search).get("elevation") === "1") {
     state.elevation = true;
@@ -1223,6 +1737,11 @@ async function selectBase(id) {
   updateStatus();
   updateAttribution();
   syncUrl();
+  try {
+    state.prefetch?.schedule(state.map.getBounds(), state.map.getZoom());
+  } catch {
+    /* 底图切换后预取失败不影响显示 */
+  }
 }
 
 async function toggleWeatherSource(id, item) {
@@ -1266,7 +1785,10 @@ function hideWeather() {
 function syncToolbar() {
   $("labels-btn").classList.toggle("active", state.labels);
   $("weather-inspect-btn").classList.toggle("active", state.weatherInspect);
-  $("river-btn").classList.toggle("active", state.rivers);
+  $("nature-btn").classList.toggle(
+    "active",
+    state.rivers || state.volcanoesVisible || state.lakesVisible || state.mountainsVisible
+  );
   $("wonders-btn").classList.toggle("active", state.wondersVisible);
   $$(".layer-tool").forEach((button) => {
     button.setAttribute("aria-pressed", String(button.classList.contains("active")));
@@ -1291,6 +1813,8 @@ function toolIcon(id) {
     terrain: '<path d="m3 20 6-11 4 7 3-5 5 9Z"/><path d="M14 9h.01"/>',
     river:
       '<path d="M3 7c3 0 3 2 6 2s3-2 6-2 3 2 6 2M3 13c3 0 3 2 6 2s3-2 6-2 3 2 6 2M3 19c3 0 3 2 6 2s3-2 6-2 3 2 6 2"/>',
+    nature:
+      '<path d="m3 20 6-10 4 6 3-4 5 8Z"/><path d="M3 16c2 0 2 1.5 4 1.5S9 16 11 16s2 1.5 4 1.5S17 16 19 16"/>',
     wonders: '<path d="M12 3 3 12l9 9 9-9Z"/><path d="M12 7v10"/>',
     measure: '<path d="m4 17 13-13 3 3L7 20H4Z"/><path d="m13 8 3 3M9 12l2 2"/>',
     export:
@@ -1560,6 +2084,15 @@ function updateAttribution() {
   }
   if (state.rivers) {
     parts.push("Natural Earth rivers · HydroBASINS");
+  }
+  if (state.volcanoesVisible) {
+    parts.push("世界主要火山清单（编辑整理）");
+  }
+  if (state.lakesVisible) {
+    parts.push("全球主要湖泊清单（编辑整理）");
+  }
+  if (state.mountainsVisible) {
+    parts.push("全球主要山峰与山脉清单（编辑整理）");
   }
   for (const id of state.weatherActive) {
     if (id === "radar") {
@@ -2238,6 +2771,11 @@ function handleMoveEnd(center, zoom) {
   if (!freshTarget) {
     state.bookmarks?.recordVisit(center.lat, center.lng, zoom);
   }
+  try {
+    state.prefetch?.schedule(state.map.getBounds(), zoom);
+  } catch {
+    /* 地图尚未就绪时忽略 */
+  }
 }
 
 function handleMouseMove(lngLat) {
@@ -2363,12 +2901,29 @@ async function loadStats() {
   const info = $("cache-info");
   info.textContent = "正在读取…";
   try {
-    const data = await getJSON("/api/v1/cache");
+    const [data, stats] = await Promise.all([
+      getJSON("/api/v1/cache"),
+      getJSON("/api/v1/stats").catch(() => null),
+    ]);
     renderCachePanel(data);
+    renderPerformance(stats);
   } catch (error) {
     info.textContent = "缓存信息读取失败";
     console.error(error);
   }
+}
+
+function renderPerformance(stats) {
+  const el = $("perf-info");
+  if (!el) return;
+  const tiles = stats?.tiles || {};
+  const parts = [];
+  if (state.perf.mapReadyMs != null) parts.push(`首屏地图 ${state.perf.mapReadyMs} ms`);
+  if (tiles.hot_avg_ms != null) parts.push(`热瓦片 ${Math.round(tiles.hot_avg_ms)} ms`);
+  if (tiles.hit_rate != null) parts.push(`命中率 ${Math.round(tiles.hit_rate * 100)}%`);
+  if (tiles.upstream_avg_ms != null) parts.push(`上游 ${Math.round(tiles.upstream_avg_ms)} ms`);
+  if (tiles.prefetch_ok) parts.push(`预取 ${tiles.prefetch_ok} 张`);
+  el.textContent = parts.length ? `性能：${parts.join(" · ")}` : "性能：暂无样本";
 }
 
 function renderCachePanel(data) {
@@ -2761,6 +3316,7 @@ function bindStaticUI() {
     if (open) {
       state.bookmarks?.close();
       closeExportPanel();
+      closeNaturePanel();
     }
   });
   $("close-layers").addEventListener("click", () => {

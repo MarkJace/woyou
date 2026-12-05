@@ -1,9 +1,13 @@
-/* 收藏与足迹侧栏：CRUD、GeoJSON 导入导出、足迹记录。 */
+/* 收藏与足迹侧栏：CRUD、搜索/排序/批量删除、GeoJSON 导入导出、足迹记录。 */
 
 const MAX_TITLE = 120;
 
 function coordLabel(lat, lon) {
   return `${Math.abs(lat).toFixed(3)}°${lat >= 0 ? "N" : "S"}, ${Math.abs(lon).toFixed(3)}°${lon >= 0 ? "E" : "W"}`;
+}
+
+function displayTitle(item) {
+  return item.title || coordLabel(item.lat, item.lon);
 }
 
 function timeLabel(value) {
@@ -51,9 +55,17 @@ export class BookmarksPanel {
     this.noteEl = document.getElementById("bm-note");
     this.countEl = document.getElementById("bm-count");
     this.visitCountEl = document.getElementById("visit-count");
+    this.searchEl = document.getElementById("bm-search");
+    this.sortEl = document.getElementById("bm-sort");
+    this.selectAllEl = document.getElementById("bm-select-all");
+    this.deleteSelectedEl = document.getElementById("bm-delete-selected");
+    this.selectedCountEl = document.getElementById("bm-selected-count");
     this.tab = "bookmarks";
     this.bookmarks = [];
     this.visits = [];
+    this.selected = new Set();
+    this.query = "";
+    this.sort = "new";
     this.editing = null;
     this.loading = false;
     this._visitTimer = null;
@@ -77,6 +89,18 @@ export class BookmarksPanel {
     });
     document.getElementById("visit-clear").addEventListener("click", () => this.clearVisits());
 
+    this.searchEl.addEventListener("input", () => {
+      this.query = this.searchEl.value;
+      this.selected.clear();
+      this.render();
+    });
+    this.sortEl.addEventListener("change", () => {
+      this.sort = this.sortEl.value;
+      this.render();
+    });
+    this.selectAllEl.addEventListener("change", () => this.toggleSelectAll());
+    this.deleteSelectedEl.addEventListener("click", () => this.removeSelected());
+
     this.formEl.addEventListener("submit", (event) => {
       event.preventDefault();
       this.saveForm();
@@ -87,6 +111,14 @@ export class BookmarksPanel {
     }
 
     this.listEl.addEventListener("click", (event) => this.handleListClick(event));
+    this.listEl.addEventListener("change", (event) => {
+      const box = event.target.closest("[data-select-id]");
+      if (!box) return;
+      const id = Number(box.dataset.selectId);
+      if (box.checked) this.selected.add(id);
+      else this.selected.delete(id);
+      this.updateSelection();
+    });
     this.visitEl.addEventListener("click", (event) => {
       const row = event.target.closest("[data-visit-lat]");
       if (!row) return;
@@ -111,6 +143,8 @@ export class BookmarksPanel {
     const layers = document.getElementById("layer-panel");
     layers?.classList.remove("open");
     document.getElementById("layers-btn")?.setAttribute("aria-expanded", "false");
+    document.getElementById("nature-panel")?.classList.add("hidden");
+    document.getElementById("nature-btn")?.setAttribute("aria-expanded", "false");
     this.el.classList.remove("hidden");
     document.getElementById("bookmarks-btn").classList.add("active");
     this.reload();
@@ -132,6 +166,8 @@ export class BookmarksPanel {
       ]);
       this.bookmarks = bookmarkData.bookmarks || [];
       this.visits = visitData.visits || [];
+      const ids = new Set(this.bookmarks.map((item) => item.id));
+      this.selected = new Set([...this.selected].filter((id) => ids.has(id)));
       this.render();
     } catch (error) {
       this.toast("收藏加载失败，请稍后再试");
@@ -155,28 +191,54 @@ export class BookmarksPanel {
     this.renderEmpty();
   }
 
+  visibleBookmarks() {
+    const query = this.query.trim().toLowerCase();
+    const items = this.bookmarks.filter((item) => {
+      if (!query) return true;
+      const haystack = [item.title || "", item.note || "", coordLabel(item.lat, item.lon)]
+        .join(" ")
+        .toLowerCase();
+      return haystack.includes(query);
+    });
+    const created = (item) => String(item.created_at || "");
+    const sorted = [...items];
+    if (this.sort === "old") {
+      sorted.sort((a, b) => created(a).localeCompare(created(b)) || a.id - b.id);
+    } else if (this.sort === "title") {
+      sorted.sort((a, b) => displayTitle(a).localeCompare(displayTitle(b), "zh-Hans-CN"));
+    } else {
+      sorted.sort((a, b) => created(b).localeCompare(created(a)) || b.id - a.id);
+    }
+    return sorted;
+  }
+
   render() {
     this.countEl.textContent = String(this.bookmarks.length);
     this.visitCountEl.textContent = String(this.visits.length);
     this.listEl.replaceChildren();
     this.visitEl.replaceChildren();
 
-    for (const item of this.bookmarks) {
+    for (const item of this.visibleBookmarks()) {
       this.listEl.append(this.bookmarkRow(item));
     }
     for (const item of this.visits) {
       this.visitEl.append(this.visitRow(item));
     }
+    this.updateSelection();
     this.renderEmpty();
   }
 
   renderEmpty() {
-    const showing = this.tab === "bookmarks" ? this.bookmarks : this.visits;
+    const showing = this.tab === "bookmarks" ? this.visibleBookmarks() : this.visits;
     this.emptyEl.classList.toggle("hidden", showing.length > 0);
-    this.emptyEl.textContent =
-      this.tab === "bookmarks"
-        ? "还没有收藏。把喜欢的视角存下来吧。"
-        : "还没有足迹。平稳地逛一会儿，这里会自动记录。";
+    if (this.tab === "bookmarks" && this.bookmarks.length && !showing.length) {
+      this.emptyEl.textContent = "没有匹配的收藏。换个关键词试试。";
+    } else {
+      this.emptyEl.textContent =
+        this.tab === "bookmarks"
+          ? "还没有收藏。把喜欢的视角存下来吧。"
+          : "还没有足迹。平稳地逛一会儿，这里会自动记录。";
+    }
   }
 
   bookmarkRow(item) {
@@ -184,12 +246,19 @@ export class BookmarksPanel {
     row.className = "bm-row";
     row.dataset.id = String(item.id);
 
+    const check = document.createElement("input");
+    check.type = "checkbox";
+    check.className = "bm-check";
+    check.dataset.selectId = String(item.id);
+    check.checked = this.selected.has(item.id);
+    check.setAttribute("aria-label", `选择收藏 ${displayTitle(item)}`);
+
     const main = document.createElement("button");
     main.type = "button";
     main.className = "bm-main";
     main.dataset.action = "locate";
     const title = document.createElement("strong");
-    title.textContent = item.title || coordLabel(item.lat, item.lon);
+    title.textContent = displayTitle(item);
     const meta = document.createElement("span");
     meta.textContent = `z ${Number(item.zoom).toFixed(1)} · ${timeLabel(item.created_at)}`;
     main.append(title, meta);
@@ -216,7 +285,7 @@ export class BookmarksPanel {
     remove.dataset.action = "remove";
     actions.append(edit, remove);
 
-    row.append(main, actions);
+    row.append(check, main, actions);
     return row;
   }
 
@@ -236,6 +305,7 @@ export class BookmarksPanel {
   }
 
   handleListClick(event) {
+    if (event.target.closest("input[type=checkbox]")) return;
     const row = event.target.closest(".bm-row");
     if (!row) return;
     const id = Number(row.dataset.id);
@@ -248,6 +318,46 @@ export class BookmarksPanel {
       this.startAdd(item);
     } else {
       this.locate({ lat: item.lat, lon: item.lon, zoom: item.zoom || 10 });
+    }
+  }
+
+  updateSelection() {
+    const visible = this.visibleBookmarks();
+    const selectedVisible = visible.filter((item) => this.selected.has(item.id)).length;
+    this.deleteSelectedEl.disabled = this.selected.size === 0;
+    this.deleteSelectedEl.textContent = this.selected.size
+      ? `删除所选 (${this.selected.size})`
+      : "删除所选";
+    this.selectAllEl.checked = visible.length > 0 && selectedVisible === visible.length;
+    this.selectAllEl.indeterminate = selectedVisible > 0 && selectedVisible < visible.length;
+    this.selectedCountEl.textContent = this.selected.size ? `已选 ${this.selected.size}` : "";
+  }
+
+  toggleSelectAll() {
+    const visible = this.visibleBookmarks();
+    const allSelected = visible.length > 0 && visible.every((item) => this.selected.has(item.id));
+    for (const item of visible) {
+      if (allSelected) this.selected.delete(item.id);
+      else this.selected.add(item.id);
+    }
+    this.render();
+  }
+
+  async removeSelected() {
+    const ids = [...this.selected];
+    if (!ids.length) return;
+    if (window.confirm && !window.confirm(`删除所选 ${ids.length} 个收藏？`)) return;
+    try {
+      const result = await requestJSON("/api/v1/bookmarks/bulk-delete", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ids }),
+      });
+      this.selected.clear();
+      this.toast(`已删除 ${result.deleted} 个收藏`);
+      await this.reload();
+    } catch (error) {
+      this.toast(`删除失败：${error.message}`);
     }
   }
 
@@ -305,14 +415,12 @@ export class BookmarksPanel {
   }
 
   async remove(item) {
-    if (
-      window.confirm &&
-      !window.confirm(`删除收藏「${item.title || coordLabel(item.lat, item.lon)}」？`)
-    ) {
+    if (window.confirm && !window.confirm(`删除收藏「${displayTitle(item)}」？`)) {
       return;
     }
     try {
       await requestJSON(`/api/v1/bookmarks/${item.id}`, { method: "DELETE" });
+      this.selected.delete(item.id);
       this.toast("收藏已删除");
       await this.reload();
     } catch (error) {
@@ -348,9 +456,10 @@ export class BookmarksPanel {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
-      this.toast(
-        `导入 ${result.imported} 个收藏${result.skipped ? `，跳过 ${result.skipped} 个` : ""}`
-      );
+      const parts = [`导入 ${result.imported} 个收藏`];
+      if (result.duplicates) parts.push(`${result.duplicates} 个已存在`);
+      if (result.skipped) parts.push(`${result.skipped} 个格式无效`);
+      this.toast(parts.join("，"));
       await this.reload();
     } catch (error) {
       this.toast(`导入失败：${error.message}`);

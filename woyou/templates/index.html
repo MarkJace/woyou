@@ -168,10 +168,12 @@
       <button
         type="button"
         class="layer-tool"
-        id="river-btn"
-        aria-label="河流图层：显示主要河流与流域"
+        id="nature-btn"
+        aria-label="自然地理特征图层：河流、火山"
         aria-pressed="false"
-        data-tooltip="河流 · 主要河流、流域与详情"
+        aria-expanded="false"
+        aria-controls="nature-panel"
+        data-tooltip="自然地理特征 · 河流、火山与更多"
       ></button>
       <button
         type="button"
@@ -314,13 +316,25 @@
           <p class="hint">NASA GIBS ASTER GDEM 彩色高程，经本地代理与缓存；z0–12。</p>
         </section>
 
-        <section class="layer-section" id="rivers-section">
-          <h3>河流 <span>Natural Earth</span></h3>
+        <section class="layer-section" id="nature-section">
+          <h3>自然地理特征 <span>河流 / 火山</span></h3>
           <label class="mini-check"
-            ><input type="checkbox" id="rivers-toggle" /><span>显示河流与流域</span></label
+            ><input type="checkbox" id="rivers-toggle" /><span>河流与流域</span></label
+          >
+          <label class="mini-check"
+            ><input type="checkbox" id="volcanoes-toggle" /><span>世界主要火山</span></label
+          >
+          <label class="mini-check"
+            ><input type="checkbox" id="lakes-toggle" /><span>全球主要湖泊</span></label
+          >
+          <label class="mini-check"
+            ><input type="checkbox" id="mountains-toggle" /><span>世界山峰与山脉</span></label
           >
           <p class="hint">
-            462 条主要河流线、292 个 HydroBASINS 3 级流域面；点击河流线查看长度、流域、河口与简介。
+            462 条主要河流线、292 个流域面；世界主要火山
+            <span data-volcano-count>93 座</span>；全球主要湖泊
+            <span data-lake-count>54 个</span>；山峰与山脉
+            <span data-mountain-count>111 个</span>。点击标记查看详情。
           </p>
         </section>
 
@@ -332,6 +346,90 @@
           </div>
           <div class="radar-status" id="sv-status">街景 · 未开启</div>
         </section>
+      </div>
+    </aside>
+
+    <aside class="panel nature-panel hidden" id="nature-panel" aria-label="自然地理特征图层">
+      <div class="panel-head">
+        <div>
+          <h2>自然地理特征</h2>
+          <p>叠加河流、火山与更多自然要素</p>
+        </div>
+        <button
+          class="icon-btn small"
+          id="nature-close"
+          type="button"
+          aria-label="关闭自然地理图层"
+        >
+          ✕
+        </button>
+      </div>
+      <div class="panel-scroll nature-list">
+        <div class="nature-row">
+          <i class="nature-dot rivers" aria-hidden="true"></i>
+          <div class="nature-text">
+            <strong>河流与流域</strong>
+            <span>462 条主要河流 · 292 个流域面</span>
+          </div>
+          <label class="switch"
+            ><input
+              type="checkbox"
+              id="nature-rivers-toggle"
+              aria-label="显示河流与流域" /><span></span
+          ></label>
+        </div>
+        <div class="nature-row">
+          <i class="nature-dot volcanoes" aria-hidden="true"></i>
+          <div class="nature-text">
+            <strong>世界主要火山</strong>
+            <span><span data-volcano-count>93 座</span>，点击标记查看详情</span>
+          </div>
+          <label class="switch"
+            ><input
+              type="checkbox"
+              id="nature-volcanoes-toggle"
+              aria-label="显示世界主要火山" /><span></span
+          ></label>
+        </div>
+        <div class="nature-row">
+          <i class="nature-dot lakes" aria-hidden="true"></i>
+          <div class="nature-text">
+            <strong>全球主要湖泊</strong>
+            <span><span data-lake-count>54 个</span>，点击标记查看详情</span>
+          </div>
+          <label class="switch"
+            ><input
+              type="checkbox"
+              id="nature-lakes-toggle"
+              aria-label="显示全球主要湖泊" /><span></span
+          ></label>
+        </div>
+        <div class="nature-row">
+          <i class="nature-dot mountains" aria-hidden="true"></i>
+          <div class="nature-text">
+            <strong>世界山峰与山脉</strong>
+            <span><span data-mountain-count>111 个</span>，点击标记查看详情</span>
+          </div>
+          <label class="switch"
+            ><input
+              type="checkbox"
+              id="nature-mountains-toggle"
+              aria-label="显示世界山峰与山脉" /><span></span
+          ></label>
+        </div>
+        <div class="volcano-legend">
+          <span><i class="lake"></i>湖泊</span>
+          <span><i class="peak"></i>山峰</span>
+          <span><i class="range"></i>山脉</span>
+        </div>
+        <div class="volcano-legend">
+          <span><i class="active"></i>活跃火山（1900 年以来喷发）</span>
+          <span><i class="dormant"></i>休眠火山</span>
+        </div>
+        <p class="hint">
+          河流线可点击查看长度、流域与河口；火山标记可点击查看类型、海拔、最近喷发与简介。
+        </p>
+        <p class="hint">后续会在这里加入更多自然地理特征。</p>
       </div>
     </aside>
 
@@ -360,16 +458,38 @@
         </button>
       </div>
       <div class="panel-scroll bm-scroll">
-        <div class="bm-actions" id="bm-tools">
-          <button class="primary-btn" id="bm-add" type="button">＋ 收藏当前视角</button>
-          <button class="ghost-btn" id="bm-export" type="button">导出 GeoJSON</button>
-          <button class="ghost-btn" id="bm-import" type="button">导入</button>
-          <input
-            type="file"
-            id="bm-file"
-            accept=".geojson,.json,application/geo+json,application/json"
-            hidden
-          />
+        <div class="bm-tools" id="bm-tools">
+          <div class="bm-filters">
+            <input
+              id="bm-search"
+              type="search"
+              placeholder="搜索标题或备注…"
+              aria-label="搜索收藏"
+            />
+            <select id="bm-sort" aria-label="收藏排序">
+              <option value="new">最近添加</option>
+              <option value="old">最早添加</option>
+              <option value="title">标题 A–Z</option>
+            </select>
+          </div>
+          <div class="bm-bulk">
+            <label><input type="checkbox" id="bm-select-all" /> 全选</label>
+            <button class="ghost-btn tiny danger" id="bm-delete-selected" type="button" disabled>
+              删除所选
+            </button>
+            <span class="hint" id="bm-selected-count"></span>
+          </div>
+          <div class="bm-actions">
+            <button class="primary-btn" id="bm-add" type="button">＋ 收藏当前视角</button>
+            <button class="ghost-btn" id="bm-export" type="button">导出 GeoJSON</button>
+            <button class="ghost-btn" id="bm-import" type="button">导入</button>
+            <input
+              type="file"
+              id="bm-file"
+              accept=".geojson,.json,application/geo+json,application/json"
+              hidden
+            />
+          </div>
         </div>
         <form id="bm-form" class="bm-form hidden">
           <input
@@ -424,7 +544,10 @@
         <button class="primary-btn" id="export-start" type="button">开始导出</button>
         <div class="export-progress hidden" id="export-progress">
           <div class="cache-bar"><i id="export-bar"></i></div>
-          <span id="export-status">—</span>
+          <div class="export-row">
+            <span id="export-status">—</span>
+            <button class="ghost-btn tiny hidden" id="export-cancel" type="button">取消任务</button>
+          </div>
         </div>
         <a class="ghost-btn hidden" id="export-download" download>下载 zip</a>
         <p class="hint">
@@ -578,8 +701,8 @@
           class="icon-btn small wonder-close"
           id="wonder-close"
           type="button"
-          aria-label="关闭奇观详情"
-          title="关闭奇观详情"
+          aria-label="关闭详情"
+          title="关闭详情"
         >
           ✕
         </button>
@@ -682,6 +805,12 @@
               ><input type="checkbox" id="record-visits" checked /><span></span
             ></label>
           </div>
+          <div class="setting-row">
+            <div><strong>视口预取</strong><span>地图停稳后预热附近瓦片，缩放平移更顺</span></div>
+            <label class="switch"
+              ><input type="checkbox" id="prefetch-toggle" checked /><span></span
+            ></label>
+          </div>
           <div class="setting-block">
             <div class="setting-row">
               <div><strong>本地缓存</strong><span id="cache-info">正在读取…</span></div>
@@ -697,6 +826,7 @@
               <button class="ghost-btn danger" id="cache-clear" type="button">清空全部</button>
             </div>
             <p class="hint" id="cache-dir"></p>
+            <p class="hint" id="perf-info"></p>
           </div>
           <div class="about">
             <strong>卧游 Woyou</strong>

@@ -35,6 +35,16 @@ class VisitCreate(BaseModel):
     zoom: float = Field(8, ge=1, le=22)
 
 
+class BookmarkBulkDelete(BaseModel):
+    ids: list[int] = Field(..., min_length=1, max_length=1000)
+
+
+def _duplicate_key(lat: float, lon: float, title: str) -> tuple[float, float, str]:
+    """坐标约 1 米精度 + 规范化标题；用于导入时跳过重复收藏。"""
+    normalized = " ".join(str(title or "").split()).lower()
+    return (round(float(lat), 5), round(float(lon), 5), normalized)
+
+
 def _db(request: Request) -> Database:
     return request.app.state.db
 
@@ -85,6 +95,11 @@ async def import_bookmarks(
     db = _db(request)
     imported = 0
     skipped = 0
+    duplicates = 0
+    existing = {
+        _duplicate_key(item["lat"], item["lon"], item["title"])
+        for item in db.list_bookmarks()
+    }
     for feature in features[:2000]:
         if not isinstance(feature, dict):
             skipped += 1
@@ -114,9 +129,21 @@ async def import_bookmarks(
         zoom = min(22.0, max(1.0, zoom))
         title = str(props.get("title") or props.get("name") or "")[:120]
         note = str(props.get("note") or props.get("description") or "")[:2000]
+        key = _duplicate_key(lat, lon, title)
+        if key in existing:
+            duplicates += 1
+            continue
         db.add_bookmark(lat, lon, zoom, title, note)
+        existing.add(key)
         imported += 1
-    return {"imported": imported, "skipped": skipped}
+    return {"imported": imported, "skipped": skipped, "duplicates": duplicates}
+
+
+@router.post("/bookmarks/bulk-delete")
+async def bulk_delete_bookmarks(
+    request: Request, body: BookmarkBulkDelete
+) -> dict[str, Any]:
+    return {"deleted": _db(request).delete_bookmarks(body.ids)}
 
 
 @router.get("/bookmarks")

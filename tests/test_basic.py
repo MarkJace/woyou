@@ -51,6 +51,11 @@ def test_app_shell(tmp_path) -> None:
         page = client.get("/")
         assert page.status_code == 200
         assert "卧游" in page.text
+        assert 'id="nature-btn"' in page.text
+        assert 'id="nature-panel"' in page.text
+        assert client.get("/static/data/volcanoes.json").json()["count"] >= 90
+        assert client.get("/static/data/lakes.json").json()["count"] >= 50
+        assert client.get("/static/data/mountains.json").json()["count"] >= 100
 
         config = client.get("/api/v1/config").json()
         ids = {source["id"] for source in config["sources"]}
@@ -184,7 +189,7 @@ def test_bookmarks_crud_and_geojson(client) -> None:
         json={
             "type": "FeatureCollection",
             "features": [
-                feature,
+                {**feature, "properties": {**feature["properties"], "title": "苏堤"}},
                 {"type": "Feature", "geometry": {"type": "LineString", "coordinates": []}},
                 {
                     "type": "Feature",
@@ -194,8 +199,31 @@ def test_bookmarks_crud_and_geojson(client) -> None:
             ],
         },
     )
-    assert imported.json() == {"imported": 1, "skipped": 2}
+    assert imported.json() == {"imported": 1, "skipped": 2, "duplicates": 0}
     assert client.get("/api/v1/bookmarks").json()["count"] == 2
+
+    repeated = client.post(
+        "/api/v1/bookmarks/import",
+        json={
+            "type": "FeatureCollection",
+            "features": [
+                {**feature, "properties": {**feature["properties"], "title": "苏堤"}}
+            ],
+        },
+    )
+    assert repeated.json() == {"imported": 0, "skipped": 0, "duplicates": 1}
+    assert client.get("/api/v1/bookmarks").json()["count"] == 2
+
+    extra = [
+        client.post(
+            "/api/v1/bookmarks",
+            json={"lat": 31.0 + index, "lon": 121.0, "title": f"测试 {index}"},
+        ).json()["bookmark"]["id"]
+        for index in range(2)
+    ]
+    bulk = client.post("/api/v1/bookmarks/bulk-delete", json={"ids": extra})
+    assert bulk.json()["deleted"] == 2
+    assert client.post("/api/v1/bookmarks/bulk-delete", json={"ids": []}).status_code == 422
 
     assert client.delete(f"/api/v1/bookmarks/{bookmark['id']}").json()["deleted"] == bookmark["id"]
     assert client.delete(f"/api/v1/bookmarks/{bookmark['id']}").status_code == 404

@@ -11,6 +11,7 @@ import sqlite3
 import time
 import uuid
 import zipfile
+from contextlib import closing
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -95,11 +96,32 @@ def _safe_name(value: str) -> str:
 
 
 def _write_metadata(path: Path, entries: dict[str, str]) -> None:
-    with sqlite3.connect(str(path)) as conn:
+    with closing(sqlite3.connect(str(path))) as conn, conn:
         conn.executemany(
             "INSERT OR REPLACE INTO metadata(name, value) VALUES(?, ?)",
             list(entries.items()),
         )
+
+
+def sweep_export_files(data_dir: Path, ttl: int = JOB_TTL_SECONDS) -> int:
+    """清理超过 TTL 的导出目录与 zip；任务只存在内存里，重启后旧文件就是孤儿。"""
+    root = Path(data_dir) / "exports"
+    if not root.is_dir():
+        return 0
+    cutoff = time.time() - ttl
+    removed = 0
+    for path in root.iterdir():
+        try:
+            if path.stat().st_mtime >= cutoff:
+                continue
+        except OSError:
+            continue
+        if path.is_dir():
+            shutil.rmtree(path, ignore_errors=True)
+        else:
+            path.unlink(missing_ok=True)
+        removed += 1
+    return removed
 
 
 async def _download_tile(
@@ -145,7 +167,11 @@ async def _run_job(app, job: dict[str, Any], body: ExportRequest) -> None:
         semaphore = asyncio.Semaphore(6)
 
         async def fetch(source: Source, z: int, x: int, y: int) -> None:
+            if job.get("cancel"):
+                return
             async with semaphore:
+                if job.get("cancel"):
+                    return
                 try:
                     result = await _download_tile(app, source, z, x, y)
                     if result is None:
@@ -177,6 +203,12 @@ async def _run_job(app, job: dict[str, Any], body: ExportRequest) -> None:
         job["total"] = len(tasks)
         await asyncio.gather(*tasks)
 
+        if job.get("cancel"):
+            job["status"] = "cancelled"
+            job["finished_at"] = time.time()
+            shutil.rmtree(job_dir, ignore_errors=True)
+            return
+
         readme = job_dir / "README.txt"
         lines = [
             "卧游 Woyou 离线导出",
@@ -207,6 +239,11 @@ async def _run_job(app, job: dict[str, Any], body: ExportRequest) -> None:
                 pass
 
         zip_path = job_dir.parent / f"woyou-offline-{job['id']}.zip"
+        if job.get("cancel"):
+            job["status"] = "cancelled"
+            job["finished_at"] = time.time()
+            shutil.rmtree(job_dir, ignore_errors=True)
+            return
         with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_STORED) as archive:
             for path in sorted(job_dir.glob("*.mbtiles")):
                 archive.write(path, arcname=path.name)
@@ -218,12 +255,17 @@ async def _run_job(app, job: dict[str, Any], body: ExportRequest) -> None:
         log.exception("离线导出失败")
         job["status"] = "error"
         job["error"] = str(exc)
-    finally:
-        for queue in caches.values():
-            queue.close() if hasattr(queue, "close") else None
+        shutil.rmtree(job_dir, ignore_errors=True)
 
 
 def _public_job(job: dict[str, Any]) -> dict[str, Any]:
+    size = 0
+    path = job.get("path")
+    if path:
+        try:
+            size = Path(path).stat().st_size
+        except OSError:
+            size = 0
     return {
         "id": job["id"],
         "status": job["status"],
@@ -234,7 +276,8 @@ def _public_job(job: dict[str, Any]) -> dict[str, Any]:
         "zooms": job["zooms"],
         "created_at": job["created_at"],
         "error": job.get("error"),
-        "bytes": Path(job["path"]).stat().st_size if job.get("path") else 0,
+        "cancelling": bool(job.get("cancel")) and job["status"] == "running",
+        "bytes": size,
     }
 
 
@@ -274,6 +317,7 @@ async def create_export(request: Request, body: ExportRequest) -> dict:
     _cleanup_old(request)
     job_id = uuid.uuid4().hex[:12]
     settings = request.app.state.settings
+    sweep_export_files(settings.data_dir)
     job_dir = Path(settings.data_dir) / "exports" / job_id
     job_dir.mkdir(parents=True, exist_ok=True)
     job = {
@@ -288,6 +332,7 @@ async def create_export(request: Request, body: ExportRequest) -> dict:
         "dir": str(job_dir),
         "path": None,
         "error": None,
+        "cancel": False,
     }
     _jobs(request)[job_id] = job
     asyncio.create_task(_run_job(request.app, job, body))
@@ -299,6 +344,16 @@ async def export_status(request: Request, job_id: str) -> dict:
     job = _jobs(request).get(job_id)
     if job is None:
         raise HTTPException(status_code=404, detail="导出任务不存在")
+    return _public_job(job)
+
+
+@router.post("/export/{job_id}/cancel")
+async def cancel_export(request: Request, job_id: str) -> dict:
+    job = _jobs(request).get(job_id)
+    if job is None:
+        raise HTTPException(status_code=404, detail="导出任务不存在")
+    if job["status"] == "running":
+        job["cancel"] = True
     return _public_job(job)
 
 
@@ -316,9 +371,12 @@ async def export_download(request: Request, job_id: str) -> FileResponse:
 
 @router.delete("/export/{job_id}")
 async def delete_export(request: Request, job_id: str) -> dict:
-    job = _jobs(request).pop(job_id, None)
+    job = _jobs(request).get(job_id)
     if job is None:
         raise HTTPException(status_code=404, detail="导出任务不存在")
+    if job["status"] == "running":
+        raise HTTPException(status_code=409, detail="导出任务正在运行，请先取消")
+    _jobs(request).pop(job_id, None)
     shutil.rmtree(job["dir"], ignore_errors=True)
     if job.get("path"):
         Path(job["path"]).unlink(missing_ok=True)

@@ -88,7 +88,7 @@ test("home shell, layer panel and settings render", async ({ page }, testInfo) =
   await expect(page.locator("#layers-btn")).toBeVisible();
   await expect(page.locator("#random-btn")).toBeVisible();
   await expect(page.locator("#wonders-btn")).toBeVisible();
-  await expect(page.locator("#river-btn")).toBeVisible();
+  await expect(page.locator("#nature-btn")).toBeVisible();
   await expect(page.locator("#random-mode-quick")).toBeVisible();
   await page.selectOption("#random-mode-quick", "city");
   await expect(page.locator("#random-mode")).toHaveValue("city");
@@ -96,10 +96,27 @@ test("home shell, layer panel and settings render", async ({ page }, testInfo) =
   await page.click("#layers-btn");
   await expect(page.locator("#layer-panel")).toBeVisible();
   await expect(page.locator("#annual-section")).toBeVisible();
-  await expect(page.locator("#river-btn")).toBeVisible();
+  await expect(page.locator("#nature-btn")).toBeVisible();
   await page.check("#rivers-toggle");
   await expect(page.locator("#rivers-toggle")).toBeChecked();
   await page.uncheck("#rivers-toggle");
+
+  await page.click("#nature-btn");
+  await expect(page.locator("#nature-panel")).toBeVisible();
+  await page.check("#nature-rivers-toggle");
+  await expect(page.locator("#nature-rivers-toggle")).toBeChecked();
+  await page.uncheck("#nature-rivers-toggle");
+  await page.check("#nature-volcanoes-toggle");
+  await expect(page.locator("#nature-volcanoes-toggle")).toBeChecked();
+  await page.uncheck("#nature-volcanoes-toggle");
+  await page.check("#nature-lakes-toggle");
+  await expect(page.locator("#nature-lakes-toggle")).toBeChecked();
+  await page.uncheck("#nature-lakes-toggle");
+  await page.check("#nature-mountains-toggle");
+  await expect(page.locator("#nature-mountains-toggle")).toBeChecked();
+  await page.uncheck("#nature-mountains-toggle");
+  await page.click("#nature-close");
+  await page.click("#layers-btn");
   await page.check("#elevation-toggle");
   await expect(page.locator("#elevation-toggle")).toBeChecked();
   await page.uncheck("#elevation-toggle");

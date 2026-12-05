@@ -8,9 +8,11 @@ import time
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 from typing import Any
+from urllib.parse import urlparse
 
 import httpx
 from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
@@ -19,12 +21,15 @@ from . import __app_name__, __version__
 from .api.bookmarks import router as bookmarks_router
 from .api.cache import router as cache_router
 from .api.export import router as export_router
+from .api.export import sweep_export_files
 from .api.place import router as place_router
+from .api.prefetch import router as prefetch_router
 from .config import PACKAGE_DIR, Settings, get_settings
 from .db import Database
 from .providers import geocode, grid, radar, streetview, weather
 from .sources import Source, load_sources
 from .tiles.cache import CacheManager
+from .tiles.metrics import TileMetrics
 from .tiles.pmtiles import close_archives
 from .tiles.proxy import probe_source
 from .tiles.proxy import router as tiles_router
@@ -72,6 +77,19 @@ class TTLCache:
         self._data[key] = (time.monotonic() + self.ttl, value)
 
 
+_MUTATING_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
+
+
+def _origin_allowed(origin: str, allowed_hosts: list[str]) -> bool:
+    """只允许同源（或显式放行）的写请求，挡住跨站表单/脚本。"""
+    if not origin:
+        return True
+    parsed = urlparse(origin)
+    if parsed.scheme not in {"http", "https"} or not parsed.hostname:
+        return False
+    return "*" in allowed_hosts or parsed.hostname in allowed_hosts
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     settings: Settings = app.state.settings
@@ -92,6 +110,9 @@ async def lifespan(app: FastAPI):
         log.info("已清理过期瓦片缓存：%s", ", ".join(removed))
     app.state.caches.enforce_budget()
     app.state.db.prune_search_cache()
+    removed_exports = sweep_export_files(settings.data_dir)
+    if removed_exports:
+        log.info("已清理过期导出文件：%s 个", removed_exports)
     app.state.http = httpx.AsyncClient(
         timeout=httpx.Timeout(settings.request_timeout, connect=6.0),
         limits=httpx.Limits(max_connections=32, max_keepalive_connections=16),
@@ -112,10 +133,22 @@ async def lifespan(app: FastAPI):
     app.state.streetview_image_cache = {}
     app.state.health = {}
     app.state.health_checked_at = 0.0
+    app.state.tile_metrics = TileMetrics()
+    app.state.prefetch_task = None
+    app.state.prefetch_job = None
+    app.state.prefetch_seq = 0
+    app.state.prefetch_started_at = 0.0
     log.info("卧游 v%s 数据目录：%s", __version__, settings.data_dir)
     try:
         yield
     finally:
+        prefetch_task = getattr(app.state, "prefetch_task", None)
+        if prefetch_task is not None and not prefetch_task.done():
+            prefetch_task.cancel()
+            try:
+                await prefetch_task
+            except (asyncio.CancelledError, Exception):  # noqa: BLE001 - 关闭时忽略
+                pass
         close_archives()
         await app.state.http.aclose()
 
@@ -129,6 +162,38 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         redoc_url=None,
     )
     application.state.settings = settings or get_settings()
+    app_settings: Settings = application.state.settings
+    application.add_middleware(
+        TrustedHostMiddleware,
+        allowed_hosts=app_settings.allowed_hosts,
+    )
+
+    @application.middleware("http")
+    async def security_guard(request: Request, call_next):
+        if request.method in _MUTATING_METHODS:
+            origin = request.headers.get("origin")
+            if origin and not _origin_allowed(origin, app_settings.allowed_hosts):
+                return JSONResponse(
+                    {"code": 403, "message": "跨站写入请求被拒绝"},
+                    status_code=403,
+                )
+            if request.headers.get("sec-fetch-site") == "cross-site":
+                return JSONResponse(
+                    {"code": 403, "message": "跨站写入请求被拒绝"},
+                    status_code=403,
+                )
+        response = await call_next(request)
+        if request.url.path.startswith("/static/"):
+            # 本地工具：让浏览器每次重新验证 JS/CSS，避免 map.js 与 app.js 版本错配。
+            response.headers.setdefault("Cache-Control", "no-cache")
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("X-Frame-Options", "DENY")
+        response.headers.setdefault("Referrer-Policy", "no-referrer")
+        response.headers.setdefault(
+            "Permissions-Policy", "geolocation=(), camera=(), microphone=()"
+        )
+        return response
+
     application.mount(
         "/static",
         StaticFiles(directory=str(PACKAGE_DIR / "static")),
@@ -140,6 +205,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.include_router(cache_router)
     application.include_router(export_router)
     application.include_router(place_router)
+    application.include_router(prefetch_router)
 
     @application.get("/", response_class=HTMLResponse)
     async def index(request: Request) -> HTMLResponse:
@@ -196,6 +262,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 "max_mb": round(
                     request.app.state.caches.budget_bytes / (1024 * 1024)
                 )
+            },
+            "prefetch": {
+                "enabled": settings.prefetch_enabled,
+                "max_tiles": settings.prefetch_max_tiles,
+                "max_zoom": settings.prefetch_max_zoom,
             },
         }
 
@@ -496,6 +567,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             if request.app.state.settings.db_path.exists()
             else 0
         )
+        metrics: TileMetrics = request.app.state.tile_metrics
+        stats["tiles"] = metrics.snapshot()
+        stats["uptime_seconds"] = stats["tiles"]["uptime_seconds"]
         return stats
 
     @application.exception_handler(Exception)

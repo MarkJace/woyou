@@ -124,6 +124,18 @@ class TileCache:
             return None
         return bytes(row["tile_data"]), row["content_type"] or "image/png"
 
+    def has(self, z: int, x: int, y: int) -> bool:
+        """只判断是否存在，供视口预取跳过已缓存瓦片，不读 BLOB。"""
+        try:
+            with closing(self._connect_readonly(self.path)) as conn:
+                row = conn.execute(
+                    "SELECT 1 FROM tiles WHERE zoom_level=? AND tile_column=? AND tile_row=? LIMIT 1",
+                    (z, x, _tms_row(z, y)),
+                ).fetchone()
+        except sqlite3.Error:
+            return False
+        return row is not None
+
     def put(self, z: int, x: int, y: int, data: bytes, content_type: str) -> None:
         now = int(time.time())
         with self._lock, self._connect() as conn:
@@ -241,7 +253,6 @@ class CacheManager:
         self.budget_bytes = max(MIN_CACHE_BYTES, int(total_max_bytes))
         self._caches: dict[str, TileCache] = {}
         self._lock = threading.Lock()
-        self._writes_total = 0
         self._last_budget_check = 0.0
 
     @staticmethod
@@ -267,10 +278,7 @@ class CacheManager:
             return cache
 
     def _note_write(self) -> None:
-        """写入若干瓦片后检查一次全局预算，避免只在启动时生效。"""
-        self._writes_total += 1
-        if self._writes_total % 200:
-            return
+        """单个源每写入 200 张后触发一次全局预算检查，最多 30 秒一次。"""
         now = time.monotonic()
         if now - self._last_budget_check < 30:
             return

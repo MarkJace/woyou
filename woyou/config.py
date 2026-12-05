@@ -35,6 +35,10 @@ class Settings(BaseSettings):
     port: int = 8765
     data_dir: Path = Field(default_factory=_default_data_dir)
 
+    # 只接受本机 Host，避免 DNS rebinding 从网页读取本地 API。
+    # 局域网访问请用 `woyou --allow-lan`，或设置 WOYOU_ALLOWED_HOSTS。
+    allowed_hosts: list[str] = ["127.0.0.1", "localhost", "testserver"]
+
     default_lat: float = 31.2304
     default_lon: float = 121.4737
     default_zoom: float = 3.2
@@ -43,6 +47,12 @@ class Settings(BaseSettings):
     export_max_tiles: int = 4000
     request_timeout: float = 12.0
     user_agent: str = f"Woyou/{__version__} (personal geography tool)"
+
+    # 视口预取：地图停稳后在后台预热当前视野附近的瓦片。
+    prefetch_enabled: bool = True
+    prefetch_max_tiles: int = 96
+    prefetch_max_zoom: int = 16
+    prefetch_min_interval: float = 2.0
 
     mapillary_token: str | None = None
 

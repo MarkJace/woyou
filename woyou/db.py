@@ -221,6 +221,18 @@ class Database:
             cursor = conn.execute("DELETE FROM bookmarks WHERE id=?", (bookmark_id,))
             return bool(cursor.rowcount)
 
+    def delete_bookmarks(self, bookmark_ids: list[int]) -> int:
+        """批量删除收藏，返回实际删除数量。"""
+        ids = sorted({int(item) for item in bookmark_ids if int(item) > 0})
+        if not ids:
+            return 0
+        placeholders = ", ".join("?" for _ in ids)
+        with self._lock, _open(self.path) as conn:
+            cursor = conn.execute(
+                f"DELETE FROM bookmarks WHERE id IN ({placeholders})", ids
+            )
+            return int(cursor.rowcount or 0)
+
     # ---- visits -------------------------------------------------------
     def add_visit(
         self,

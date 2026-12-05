@@ -46,3 +46,16 @@ def test_stats_survive_restart(tmp_path) -> None:
     assert stats["total_tiles"] == 1
     assert stats["sources"][0]["key"] == "demo"
     assert stats["sources"][0]["disk_bytes"] > 0
+
+
+def test_global_budget_checked_after_source_write_burst(tmp_path, monkeypatch) -> None:
+    manager = CacheManager(tmp_path, 64 * 1024 * 1024)
+    cache = manager.get("demo")
+    calls: list[int] = []
+    monkeypatch.setattr(manager, "enforce_budget", lambda: calls.append(1) or 0)
+    monkeypatch.setattr(manager, "total_disk_bytes", lambda: manager.budget_bytes + 1)
+
+    for index in range(200):
+        cache.put(6, index, 0, b"x" * 16, "image/png")
+
+    assert calls == [1]

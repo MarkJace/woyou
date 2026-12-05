@@ -88,6 +88,9 @@ class MockMap {
   getCanvas() {
     return { style: {} };
   }
+  queryRenderedFeatures() {
+    return [];
+  }
   project() {
     return { x: 0, y: 0 };
   }
@@ -138,7 +141,28 @@ class Marker {
     return this;
   }
 }
-win.maplibregl = { Map: MockMap, Marker, NavigationControl: class {}, ScaleControl: class {} };
+class Popup {
+  setLngLat() {
+    return this;
+  }
+  setDOMContent(element) {
+    this.element = element;
+    return this;
+  }
+  addTo() {
+    return this;
+  }
+  remove() {
+    this.removed = true;
+  }
+}
+win.maplibregl = {
+  Map: MockMap,
+  Marker,
+  Popup,
+  NavigationControl: class {},
+  ScaleControl: class {},
+};
 const weather = {
   location: { timezone: "Asia/Shanghai" },
   units: { temperature: "°C", wind: "km/h", precipitation: "mm" },
@@ -269,8 +293,118 @@ const wonders = {
     },
   ],
 };
-win.fetch = async (url) => {
+const volcanoData = {
+  title: "世界主要火山",
+  count: 2,
+  items: [
+    {
+      id: "V01",
+      name: "富士山",
+      nameEn: "Mount Fuji",
+      country: "日本",
+      location: "日本 · 本州",
+      lat: 35.3606,
+      lon: 138.7274,
+      type: "层状火山",
+      elevation: 3776,
+      lastEruption: "1707 年",
+      status: "休眠",
+      description: "日本最高峰，近乎完美的层状火山锥。",
+      imageQuery: "富士山",
+    },
+    {
+      id: "V90",
+      name: "长白山天池",
+      nameEn: "Changbaishan",
+      country: "中国",
+      location: "中国 · 吉林 / 朝鲜",
+      lat: 42.006,
+      lon: 128.055,
+      type: "破火山口",
+      elevation: 2744,
+      lastEruption: "1903 年",
+      status: "休眠",
+      description: "中朝边境的破火山口。",
+      imageQuery: "长白山天池",
+    },
+  ],
+};
+
+const lakeData = {
+  title: "全球主要湖泊",
+  count: 2,
+  items: [
+    {
+      id: "L01",
+      name: "里海",
+      nameEn: "Caspian Sea",
+      location: "哈萨克斯坦 / 俄罗斯 / 伊朗",
+      lat: 41.5,
+      lon: 51.0,
+      type: "咸水湖",
+      areaKm2: 371000,
+      maxDepthM: 1025,
+      elevationM: -28,
+      description: "世界面积最大的内陆水体。",
+      imageQuery: "里海",
+    },
+    {
+      id: "L02",
+      name: "苏必利尔湖",
+      nameEn: "Lake Superior",
+      location: "美国 / 加拿大",
+      lat: 47.7,
+      lon: -87.5,
+      type: "淡水湖",
+      areaKm2: 82100,
+      maxDepthM: 406,
+      elevationM: 183,
+      description: "北美五大湖中面积最大的一座。",
+      imageQuery: "苏必利尔湖",
+    },
+  ],
+};
+
+const mountainData = {
+  title: "全球主要山峰与山脉",
+  count: 2,
+  items: [
+    {
+      id: "M001",
+      name: "珠穆朗玛峰",
+      nameEn: "Mount Everest",
+      kind: "peak",
+      type: "极高山峰",
+      location: "中国 / 尼泊尔",
+      range: "喜马拉雅山脉",
+      lat: 27.9881,
+      lon: 86.925,
+      elevation: 8848.86,
+      highestPoint: "",
+      description: "地球海拔最高点。",
+      imageQuery: "珠穆朗玛峰",
+    },
+    {
+      id: "M077",
+      name: "喜马拉雅山脉",
+      nameEn: "Himalayas",
+      kind: "range",
+      type: "山脉",
+      location: "亚洲",
+      range: "",
+      lat: 28.0,
+      lon: 86.0,
+      elevation: 8848.86,
+      highestPoint: "珠穆朗玛峰",
+      description: "亚洲南部的大型山脉。",
+      imageQuery: "喜马拉雅山脉",
+    },
+  ],
+};
+
+win.fetch = async (url, options = {}) => {
   calls.push(url);
+  win.lastFetchOptions = options;
   if (url.includes("/place?") && win.deferPlace)
     return new Promise((resolve) =>
       pending.push(() => resolve({ ok: true, json: async () => place }))
@@ -299,6 +433,7 @@ win.fetch = async (url) => {
         },
       ],
     };
+  else if (url.includes("/api/v1/bookmarks/bulk-delete")) data = { deleted: 3 };
   else if (url.includes("/api/v1/bookmarks"))
     data = {
       bookmarks: [
@@ -308,13 +443,45 @@ win.fetch = async (url) => {
           lon: 120,
           zoom: 10,
           title: "西湖",
-          note: "",
+          note: "断桥残雪",
           created_at: "2026-01-01T00:00:00+00:00",
         },
+        {
+          id: 2,
+          lat: 30.13,
+          lon: 118.17,
+          zoom: 11,
+          title: "黄山",
+          note: "云海",
+          created_at: "2026-01-03T00:00:00+00:00",
+        },
+        {
+          id: 3,
+          lat: 31.24,
+          lon: 121.49,
+          zoom: 12,
+          title: "外滩",
+          note: "夜景",
+          created_at: "2026-01-02T00:00:00+00:00",
+        },
       ],
-      count: 1,
+      count: 3,
     };
   else if (url.includes("/api/v1/visits")) data = { visits: [], count: 0 };
+  else if (url.includes("/api/v1/prefetch"))
+    data = { enabled: true, queued: 2, job: { id: 1, status: "running" } };
+  else if (url.includes("/api/v1/stats"))
+    data = {
+      uptime_seconds: 12,
+      tiles: {
+        hits: 2,
+        misses: 1,
+        hit_rate: 0.667,
+        hot_avg_ms: 2.1,
+        upstream_avg_ms: 120,
+        prefetch_ok: 4,
+      },
+    };
   else if (url.includes("/api/v1/cache"))
     data = {
       total_tiles: 3,
@@ -343,6 +510,9 @@ win.fetch = async (url) => {
       error: null,
       bytes: 0,
     };
+  else if (url.includes("/static/data/volcanoes.json")) data = volcanoData;
+  else if (url.includes("/static/data/lakes.json")) data = lakeData;
+  else if (url.includes("/static/data/mountains.json")) data = mountainData;
   else if (url.includes("/static/data/rivers.json")) data = riverData;
   else if (url.includes("/static/data/wonders.json")) data = wonders;
   else if (url.includes("/place?")) data = place;
@@ -369,16 +539,16 @@ win.fetch = async (url) => {
 };
 const modules = new Map();
 async function load(filename) {
-  filename = path.resolve(filename);
+  filename = path.resolve(filename.split("?")[0]);
   if (modules.has(filename)) return modules.get(filename);
   let code = fs.readFileSync(filename, "utf8");
   if (filename.endsWith("/app.js"))
     code +=
-      "\nglobalThis.testHooks={state,handleMapClick,selectSearchResult,handleMoveEnd,setUnits,formatCoords,openWonder,openWonderById,openRiver};";
+      "\nglobalThis.testHooks={state,handleMapClick,selectSearchResult,handleMoveEnd,setUnits,formatCoords,openWonder,openWonderById,openRiver,openVolcano};";
   const mod = new vm.SourceTextModule(code, { context, identifier: filename });
   modules.set(filename, mod);
   await mod.link((specifier, parent) =>
-    load(path.resolve(path.dirname(parent.identifier), specifier))
+    load(path.resolve(path.dirname(parent.identifier), specifier.split("?")[0]))
   );
   return mod;
 }
@@ -557,14 +727,24 @@ const hidden = () => win.document.getElementById("weather-card").classList.conta
   assert.equal(state.elevation, false);
   assert.equal(state.map.map.getLayoutProperty("overlay-gibs-elevation", "visibility"), "none");
 
-  // ---- 河流图层 ----
+  // ---- 自然地理特征：河流 ----
   assert.equal(state.rivers, false);
-  await click("#river-btn");
+  const natureButton = win.document.getElementById("nature-btn");
+  const naturePanel = win.document.getElementById("nature-panel");
+  await click("#nature-btn");
+  assert.ok(!naturePanel.classList.contains("hidden"));
+  assert.equal(natureButton.getAttribute("aria-expanded"), "true");
+
+  const natureRiverToggle = win.document.getElementById("nature-rivers-toggle");
+  natureRiverToggle.checked = true;
+  natureRiverToggle.dispatchEvent(new win.Event("change", { bubbles: true }));
   await wait(30);
   assert.equal(state.rivers, true);
   assert.equal(state.map.riversVisible, true);
   assert.ok(state.map.map.getLayer("river-hit"));
   assert.equal(win.document.getElementById("rivers-toggle").checked, true);
+  assert.equal(natureRiverToggle.checked, true);
+
   const { openRiver } = win.testHooks;
   openRiver({
     name: "Amazonas",
@@ -588,9 +768,177 @@ const hidden = () => win.document.getElementById("weather-card").classList.conta
   );
   await click("#wonder-close");
   assert.equal(state.map.selectedBasinIds.length, 0);
-  await click("#river-btn");
+
+  const layerRiverToggle = win.document.getElementById("rivers-toggle");
+  layerRiverToggle.checked = false;
+  layerRiverToggle.dispatchEvent(new win.Event("change", { bubbles: true }));
+  await flush();
   assert.equal(state.rivers, false);
-  assert.equal(win.document.getElementById("rivers-toggle").checked, false);
+  assert.equal(natureRiverToggle.checked, false);
+  assert.equal(natureButton.classList.contains("active"), false);
+
+  // ---- 自然地理特征：火山 ----
+  const natureVolcanoToggle = win.document.getElementById("nature-volcanoes-toggle");
+  natureVolcanoToggle.checked = true;
+  natureVolcanoToggle.dispatchEvent(new win.Event("change", { bubbles: true }));
+  await wait(40);
+  assert.equal(state.volcanoesVisible, true);
+  assert.equal(state.volcanoes.length, 2);
+  assert.ok(state.map.map.getSource("volcanoes"));
+  assert.ok(state.map.map.getLayer("volcanoes-points"));
+  assert.equal(state.map.map.getLayoutProperty("volcanoes-points", "visibility"), "visible");
+  assert.equal(win.document.getElementById("volcanoes-toggle").checked, true);
+  assert.ok(natureButton.classList.contains("active"));
+  assert.ok(win.location.search.includes("volcanoes=1"), "share link includes volcanoes");
+  assert.ok(
+    [...win.document.querySelectorAll("[data-volcano-count]")].every((el) =>
+      el.textContent.includes("2 座")
+    )
+  );
+
+  const originalQuery = state.map.map.queryRenderedFeatures;
+  state.map.map.queryRenderedFeatures = (point, options = {}) => {
+    if ((options.layers || []).some((id) => id.startsWith("volcanoes"))) {
+      return [
+        {
+          type: "Feature",
+          properties: { id: "V01" },
+          geometry: { type: "Point", coordinates: [138.7274, 35.3606] },
+        },
+      ];
+    }
+    return [];
+  };
+  for (const handler of state.map.map.events.click || []) {
+    handler({ point: { x: 1, y: 1 }, lngLat: { lat: 35.3606, lng: 138.7274 } });
+  }
+  state.map.map.queryRenderedFeatures = originalQuery;
+  await wait(30);
+  assert.equal(win.document.getElementById("wonder-title").textContent, "富士山");
+  assert.equal(win.document.getElementById("wonder-badge").textContent, "火山");
+  assert.equal(win.document.getElementById("wonder-kicker").textContent, "世界火山");
+  const volcanoFacts = [...win.document.querySelectorAll("#wonder-facts .wonder-fact")];
+  assert.ok(volcanoFacts.some((el) => el.textContent.includes("3,776")));
+  assert.ok(volcanoFacts.some((el) => el.textContent.includes("1707 年")));
+  await click("#wonder-close");
+
+  natureVolcanoToggle.checked = false;
+  natureVolcanoToggle.dispatchEvent(new win.Event("change", { bubbles: true }));
+  await flush();
+  assert.equal(state.volcanoesVisible, false);
+  assert.equal(state.map.map.getLayoutProperty("volcanoes-points", "visibility"), "none");
+  assert.equal(natureButton.classList.contains("active"), false);
+  assert.ok(!win.location.search.includes("volcanoes=1"));
+
+  // ---- 自然地理特征：湖泊 ----
+  const lakeToggle = win.document.getElementById("nature-lakes-toggle");
+  lakeToggle.checked = true;
+  lakeToggle.dispatchEvent(new win.Event("change", { bubbles: true }));
+  await wait(40);
+  assert.equal(state.lakesVisible, true);
+  assert.equal(state.lakes.length, 2);
+  assert.ok(state.map.map.getSource("lakes"));
+  assert.ok(state.map.map.getLayer("lakes-points"));
+  assert.equal(state.map.map.getLayoutProperty("lakes-points", "visibility"), "visible");
+  assert.ok(
+    [...win.document.querySelectorAll("[data-lake-count]")].every((el) =>
+      el.textContent.includes("2 个")
+    )
+  );
+  assert.ok(natureButton.classList.contains("active"));
+
+  const lakeQuery = state.map.map.queryRenderedFeatures;
+  state.map.map.queryRenderedFeatures = (point, options = {}) => {
+    if ((options.layers || []).some((id) => id.startsWith("lakes"))) {
+      return [
+        {
+          type: "Feature",
+          properties: { id: "L01" },
+          geometry: { type: "Point", coordinates: [51.0, 41.5] },
+        },
+      ];
+    }
+    return [];
+  };
+  for (const handler of state.map.map.events.click || []) {
+    handler({ point: { x: 1, y: 1 }, lngLat: { lat: 41.5, lng: 51.0 } });
+  }
+  state.map.map.queryRenderedFeatures = lakeQuery;
+  await wait(30);
+  assert.equal(win.document.getElementById("wonder-title").textContent, "里海");
+  assert.equal(win.document.getElementById("wonder-badge").textContent, "湖泊");
+  assert.equal(win.document.getElementById("wonder-kicker").textContent, "世界湖泊");
+  const lakeFacts = [...win.document.querySelectorAll("#wonder-facts .wonder-fact")];
+  assert.ok(lakeFacts.some((el) => el.textContent.includes("371,000 km²")));
+  assert.ok(lakeFacts.some((el) => el.textContent.includes("1,025 m")));
+  await click("#wonder-close");
+
+  lakeToggle.checked = false;
+  lakeToggle.dispatchEvent(new win.Event("change", { bubbles: true }));
+  await flush();
+  assert.equal(state.lakesVisible, false);
+  assert.equal(state.map.map.getLayoutProperty("lakes-points", "visibility"), "none");
+  assert.ok(!win.location.search.includes("lakes=1"));
+
+  // ---- 自然地理特征：山峰与山脉 ----
+  const mountainToggle = win.document.getElementById("nature-mountains-toggle");
+  mountainToggle.checked = true;
+  mountainToggle.dispatchEvent(new win.Event("change", { bubbles: true }));
+  await wait(40);
+  assert.equal(state.mountainsVisible, true);
+  assert.equal(state.mountains.length, 2);
+  assert.ok(state.map.map.getSource("mountains"));
+  assert.ok(state.map.map.getLayer("mountains-points"));
+  assert.equal(state.map.map.getLayoutProperty("mountains-points", "visibility"), "visible");
+  assert.ok(
+    [...win.document.querySelectorAll("[data-mountain-count]")].every((el) =>
+      el.textContent.includes("2 个")
+    )
+  );
+  assert.ok(natureButton.classList.contains("active"));
+
+  const mountainQuery = state.map.map.queryRenderedFeatures;
+  state.map.map.queryRenderedFeatures = (point, options = {}) => {
+    if ((options.layers || []).some((id) => id.startsWith("mountains"))) {
+      return [
+        {
+          type: "Feature",
+          properties: { id: "M077" },
+          geometry: { type: "Point", coordinates: [86.0, 28.0] },
+        },
+      ];
+    }
+    return [];
+  };
+  for (const handler of state.map.map.events.click || []) {
+    handler({ point: { x: 1, y: 1 }, lngLat: { lat: 28.0, lng: 86.0 } });
+  }
+  state.map.map.queryRenderedFeatures = mountainQuery;
+  await wait(30);
+  assert.equal(win.document.getElementById("wonder-title").textContent, "喜马拉雅山脉");
+  assert.equal(win.document.getElementById("wonder-badge").textContent, "山脉");
+  assert.equal(win.document.getElementById("wonder-kicker").textContent, "世界山峰与山脉");
+  const mountainFacts = [...win.document.querySelectorAll("#wonder-facts .wonder-fact")];
+  assert.ok(mountainFacts.some((el) => el.textContent.includes("珠穆朗玛峰")));
+  assert.ok(mountainFacts.some((el) => el.textContent.includes("8,849 m")));
+  await click("#wonder-close");
+
+  mountainToggle.checked = false;
+  mountainToggle.dispatchEvent(new win.Event("change", { bubbles: true }));
+  await flush();
+  assert.equal(state.mountainsVisible, false);
+  assert.equal(state.map.map.getLayoutProperty("mountains-points", "visibility"), "none");
+  assert.ok(!win.location.search.includes("mountains=1"));
+
+  await click("#nature-close");
+  assert.ok(naturePanel.classList.contains("hidden"));
+  assert.equal(natureButton.getAttribute("aria-expanded"), "false");
+
+  // 打开其他面板时自然地理面板应收起。
+  await click("#nature-btn");
+  await click("#layers-btn");
+  assert.ok(naturePanel.classList.contains("hidden"));
+  await click("#close-layers");
 
   // ---- 分享链接 ----
   let copied = "";
@@ -610,7 +958,45 @@ const hidden = () => win.document.getElementById("weather-card").classList.conta
   await click("#bookmarks-btn");
   await wait(30);
   assert.ok(!win.document.getElementById("bookmarks-panel").classList.contains("hidden"));
-  assert.equal(win.document.querySelectorAll("#bm-list .bm-row").length, 1);
+  const bookmarkRows = () => win.document.querySelectorAll("#bm-list .bm-row");
+  assert.equal(bookmarkRows().length, 3);
+  assert.equal(bookmarkRows()[0].dataset.id, "2", "newest bookmark first");
+
+  const bmSearch = win.document.getElementById("bm-search");
+  bmSearch.value = "云海";
+  bmSearch.dispatchEvent(new win.Event("input", { bubbles: true }));
+  await flush();
+  assert.equal(bookmarkRows().length, 1);
+  assert.ok(bookmarkRows()[0].textContent.includes("黄山"));
+  bmSearch.value = "";
+  bmSearch.dispatchEvent(new win.Event("input", { bubbles: true }));
+  await flush();
+  assert.equal(bookmarkRows().length, 3);
+
+  const bmSort = win.document.getElementById("bm-sort");
+  bmSort.value = "old";
+  bmSort.dispatchEvent(new win.Event("change", { bubbles: true }));
+  await flush();
+  assert.equal(bookmarkRows()[0].dataset.id, "1", "oldest bookmark first");
+  bmSort.value = "new";
+  bmSort.dispatchEvent(new win.Event("change", { bubbles: true }));
+  await flush();
+
+  Object.defineProperty(win, "confirm", { value: () => true, configurable: true });
+  const selectAll = win.document.getElementById("bm-select-all");
+  selectAll.checked = true;
+  selectAll.dispatchEvent(new win.Event("change", { bubbles: true }));
+  await flush();
+  const deleteSelected = win.document.getElementById("bm-delete-selected");
+  assert.equal(deleteSelected.disabled, false);
+  assert.ok(deleteSelected.textContent.includes("3"));
+  await click("#bm-delete-selected");
+  await wait(30);
+  await flush();
+  assert.ok(calls.includes("/api/v1/bookmarks/bulk-delete"), "bulk delete endpoint called");
+  assert.ok(win.document.getElementById("toast").textContent.includes("已删除"));
+  assert.equal(selectAll.checked, false);
+
   await click("#bm-add");
   assert.ok(!win.document.getElementById("bm-form").classList.contains("hidden"));
   win.document.getElementById("bm-title").value = "西湖";
@@ -649,6 +1035,28 @@ const hidden = () => win.document.getElementById("weather-card").classList.conta
   await wait(30);
   assert.ok(win.document.querySelectorAll("#cache-list .cache-row").length >= 1);
   assert.equal(win.document.getElementById("cache-budget").value, "512");
+  assert.ok(
+    win.document.getElementById("perf-info").textContent.includes("热瓦片"),
+    "settings shows tile performance"
+  );
+
+  // ---- 视口预取 ----
+  const prefetchToggle = win.document.getElementById("prefetch-toggle");
+  assert.ok(prefetchToggle, "prefetch toggle exists");
+  assert.equal(prefetchToggle.checked, true);
+  state.prefetch.schedule(state.map.map.getBounds(), 5);
+  await wait(800);
+  assert.ok(calls.includes("/api/v1/prefetch"), "viewport prefetch posted after debounce");
+  assert.equal(win.lastFetchOptions.method, "POST");
+  prefetchToggle.checked = false;
+  prefetchToggle.dispatchEvent(new win.Event("change", { bubbles: true }));
+  await flush();
+  assert.equal(state.prefetchEnabled, false);
+  assert.equal(state.prefetch.enabled, false);
+  prefetchToggle.checked = true;
+  prefetchToggle.dispatchEvent(new win.Event("change", { bubbles: true }));
+  await flush();
+  assert.equal(state.prefetch.enabled, true);
 
   // ---- 坐标格式 ----
   state.coordFormat = "dms";
@@ -707,7 +1115,7 @@ const hidden = () => win.document.getElementById("weather-card").classList.conta
   assert.notDeepEqual(state.map.map.center, beforeRandom);
 
   console.log(
-    "Frontend interactions passed: layers/weather/radar, place panel/city, share link, bookmarks, annual timeline, compare, cache, measure, terrain, export, random teleport, world wonders."
+    "Frontend interactions passed: layers/weather/radar, nature panel with rivers/volcanoes/lakes/mountains, detail cards, place panel/city, share link, bookmarks search/bulk, viewport prefetch, annual timeline, compare, cache, measure, terrain, export, random teleport, world wonders."
   );
   dom.window.close();
 })().catch((error) => {
