@@ -56,7 +56,10 @@ jobs:
 
   e2e:
     name: Browser smoke (Playwright)
-    runs-on: ubuntu-latest
+    # Playwright 1.50.1 只支持到 Ubuntu 24.04；ubuntu-latest 已滚动到 26.04，
+    # `--with-deps` 会直接报 “Playwright does not support chromium on ubuntu26.04-x64”。
+    # 升级 Playwright 时再一起评估是否回到 ubuntu-latest。
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

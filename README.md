@@ -490,7 +490,7 @@ data/                    # 运行时生成，gitignore
 
 - 后端：**70 个 pytest 用例**，覆盖 provider 解析、缓存裁剪与预算、sources 合并、代理错误码、瓦片单飞与预取、收藏去重/批量删除、导出取消、安全边界、河流/火山/湖泊/山峰/奇观数据、PWA、打包与性能预算；
 - 前端：jsdom 交互回归覆盖图层、自然地理特征（河流/火山/湖泊/山峰）、天气、收藏搜索/排序/批量删除、视口预取、时间轴、对比、测量、地形、导出、随机传送；
-- 真浏览器：Playwright 冒烟，含“地图未就绪时点击随机按钮”的回归；
+- 真浏览器：Playwright 冒烟，含“地图未就绪时点击随机按钮”的回归；CI 固定 Ubuntu 24.04（Playwright 1.50.1 尚不支持 Ubuntu 26.04）；
 - 代码规范：`ruff check .`、ESLint、Prettier；
 - CI：Python 3.11–3.13、Node 20/22、wheel 构建 + `twine check`、Playwright；
 - 版本号唯一来源 `woyou/__version__`，由测试保证 README/CHANGELOG/plan/package.json 一致。

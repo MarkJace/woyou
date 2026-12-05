@@ -35,6 +35,7 @@
 - 新增可执行的性能预算：单文件 JS ≤128 KiB、自有 JS ≤224 KiB、CSS ≤60 KiB、首屏壳 ≤1280 KiB。
 - 补齐 `project.urls`，wheel 元数据更完整。
 - Service Worker 缓存版本升至 `woyou-shell-v23`。
+- CI 浏览器冒烟固定 `ubuntu-24.04`，规避 Playwright 1.50.1 在 `ubuntu-26.04` 上 `--with-deps` 安装失败。
 
 ## [0.9.6] - 2026-11-29
 

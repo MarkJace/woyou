@@ -510,7 +510,7 @@ GitHub Actions：
 - Python 3.11 / 3.12 / 3.13：ruff + pytest；
 - Node 20 / 22：`npm ci` + jsdom + ESLint + Prettier check；
 - 打包：`python -m build` + `twine check`；
-- 浏览器：Playwright + Chromium（`--with-deps`），截图 artifact；
+- 浏览器：Playwright + Chromium（`--with-deps`），固定 `ubuntu-24.04`（Playwright 1.50.1 不支持 26.04），截图 artifact；
 - 依赖缓存：pip / npm。
 
 本地等价命令：
