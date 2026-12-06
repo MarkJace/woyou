@@ -56,6 +56,11 @@ def test_app_shell(tmp_path) -> None:
         assert client.get("/static/data/volcanoes.json").json()["count"] >= 90
         assert client.get("/static/data/lakes.json").json()["count"] >= 50
         assert client.get("/static/data/mountains.json").json()["count"] >= 100
+        assert client.get("/static/data/basins.json").json()["count"] >= 25
+        assert client.get("/static/data/deserts.json").json()["count"] >= 30
+        assert client.get("/static/data/rainforests.json").json()["count"] >= 12
+        assert client.get("/static/data/grasslands.json").json()["count"] >= 18
+        assert client.get("/static/data/permafrost.json").json()["count"] >= 8
 
         config = client.get("/api/v1/config").json()
         ids = {source["id"] for source in config["sources"]}

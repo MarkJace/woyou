@@ -330,11 +330,30 @@
           <label class="mini-check"
             ><input type="checkbox" id="mountains-toggle" /><span>世界山峰与山脉</span></label
           >
+          <label class="mini-check"
+            ><input type="checkbox" id="basins-toggle" /><span>世界主要盆地</span></label
+          >
+          <label class="mini-check"
+            ><input type="checkbox" id="deserts-toggle" /><span>世界主要沙漠</span></label
+          >
+          <label class="mini-check"
+            ><input type="checkbox" id="rainforests-toggle" /><span>世界主要雨林</span></label
+          >
+          <label class="mini-check"
+            ><input type="checkbox" id="grasslands-toggle" /><span>世界主要草原</span></label
+          >
+          <label class="mini-check"
+            ><input type="checkbox" id="permafrost-toggle" /><span>世界主要冻土</span></label
+          >
           <p class="hint">
-            462 条主要河流线、292 个流域面；世界主要火山
-            <span data-volcano-count>93 座</span>；全球主要湖泊
+            462 条主要河流线、292 个流域面；火山
+            <span data-volcano-count>93 座</span>；湖泊
             <span data-lake-count>54 个</span>；山峰与山脉
-            <span data-mountain-count>111 个</span>。点击标记查看详情。
+            <span data-mountain-count>111 个</span>；盆地 <span data-basin-count>28 个</span>；沙漠
+            <span data-desert-count>34 个</span>；雨林
+            <span data-rainforest-count>13 个</span>；草原
+            <span data-grassland-count>18 个</span>；冻土
+            <span data-permafrost-count>8 个</span>。点击标记或范围查看详情。
           </p>
         </section>
 
@@ -417,17 +436,95 @@
               aria-label="显示世界山峰与山脉" /><span></span
           ></label>
         </div>
+        <div class="nature-row">
+          <i class="nature-dot basins" aria-hidden="true"></i>
+          <div class="nature-text">
+            <strong>世界主要盆地</strong>
+            <span><span data-basin-count>28 个</span>，点击范围查看详情</span>
+          </div>
+          <label class="switch"
+            ><input
+              type="checkbox"
+              id="nature-basins-toggle"
+              aria-label="显示世界主要盆地" /><span></span
+          ></label>
+        </div>
+        <div class="nature-row">
+          <i class="nature-dot deserts" aria-hidden="true"></i>
+          <div class="nature-text">
+            <strong>世界主要沙漠</strong>
+            <span><span data-desert-count>34 个</span>，点击范围查看详情</span>
+          </div>
+          <label class="switch"
+            ><input
+              type="checkbox"
+              id="nature-deserts-toggle"
+              aria-label="显示世界主要沙漠" /><span></span
+          ></label>
+        </div>
+        <div class="nature-row">
+          <i class="nature-dot rainforests" aria-hidden="true"></i>
+          <div class="nature-text">
+            <strong>世界主要雨林</strong>
+            <span><span data-rainforest-count>13 个</span>，点击范围查看详情</span>
+          </div>
+          <label class="switch"
+            ><input
+              type="checkbox"
+              id="nature-rainforests-toggle"
+              aria-label="显示世界主要雨林" /><span></span
+          ></label>
+        </div>
+        <div class="nature-row">
+          <i class="nature-dot grasslands" aria-hidden="true"></i>
+          <div class="nature-text">
+            <strong>世界主要草原</strong>
+            <span><span data-grassland-count>18 个</span>，点击范围查看详情</span>
+          </div>
+          <label class="switch"
+            ><input
+              type="checkbox"
+              id="nature-grasslands-toggle"
+              aria-label="显示世界主要草原" /><span></span
+          ></label>
+        </div>
+        <div class="nature-row">
+          <i class="nature-dot permafrost" aria-hidden="true"></i>
+          <div class="nature-text">
+            <strong>世界主要冻土</strong>
+            <span><span data-permafrost-count>8 个</span>，点击范围查看详情</span>
+          </div>
+          <label class="switch"
+            ><input
+              type="checkbox"
+              id="nature-permafrost-toggle"
+              aria-label="显示世界主要冻土" /><span></span
+          ></label>
+        </div>
         <div class="volcano-legend">
           <span><i class="lake"></i>湖泊</span>
           <span><i class="peak"></i>山峰</span>
           <span><i class="range"></i>山脉</span>
         </div>
         <div class="volcano-legend">
+          <span><i class="basin"></i>盆地</span>
+          <span><i class="desert"></i>沙漠</span>
+          <span><i class="rainforest"></i>雨林</span>
+        </div>
+        <div class="volcano-legend">
+          <span><i class="grassland"></i>草原</span>
+          <span><i class="permafrost"></i>冻土</span>
+        </div>
+        <div class="volcano-legend">
+          <span><i class="basin"></i>盆地</span>
+          <span><i class="desert"></i>沙漠</span>
+        </div>
+        <div class="volcano-legend">
           <span><i class="active"></i>活跃火山（1900 年以来喷发）</span>
           <span><i class="dormant"></i>休眠火山</span>
         </div>
         <p class="hint">
-          河流线可点击查看长度、流域与河口；火山标记可点击查看类型、海拔、最近喷发与简介。
+          河流线、火山/湖泊/山峰标记可点击查看详情；盆地与沙漠为简化范围面，点击面内任意位置查看面积、海拔或降水等信息。
         </p>
         <p class="hint">后续会在这里加入更多自然地理特征。</p>
       </div>

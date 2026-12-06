@@ -134,6 +134,23 @@ export class WoyouMap {
         /* 样式尚未就绪时忽略拾取失败 */
       }
       try {
+        if (this._pickNaturePolygon(event, "basins")) return;
+      } catch {
+        /* 样式尚未就绪时忽略拾取失败 */
+      }
+      try {
+        if (this._pickNaturePolygon(event, "deserts")) return;
+      } catch {
+        /* 样式尚未就绪时忽略拾取失败 */
+      }
+      for (const id of ["rainforests", "grasslands", "permafrost"]) {
+        try {
+          if (this._pickNaturePolygon(event, id)) return;
+        } catch {
+          /* 样式尚未就绪时忽略拾取失败 */
+        }
+      }
+      try {
         const layers = WONDER_LAYER_IDS.filter((id) => this.map.getLayer(id));
         if (layers.length) {
           const features = this.map.queryRenderedFeatures(event.point, { layers });
@@ -761,6 +778,95 @@ export class WoyouMap {
     this._natureVisible[id] = visible;
     const value = visible ? "visible" : "none";
     for (const layer of [`${id}-clusters`, `${id}-cluster-count`, `${id}-points`]) {
+      if (this.map.getLayer(layer)) {
+        this.map.setLayoutProperty(layer, "visibility", value);
+      }
+    }
+  }
+
+  _pickNaturePolygon(event, id) {
+    const layers = [`${id}-fill`, `${id}-outline`, `${id}-labels`].filter((layer) =>
+      this.map.getLayer(layer)
+    );
+    if (!layers.length) return false;
+    const feature = this.map.queryRenderedFeatures(event.point, { layers })[0];
+    if (!feature) return false;
+    const props = feature.properties || {};
+    if (props.id) this._natureCallbacks?.[id]?.(props);
+    return true;
+  }
+
+  async loadNaturePolygons(options) {
+    const { id, data, fillColor, lineColor, labelColor = "#3f3f46" } = options;
+    await this.ready;
+    this._natureCallbacks ||= {};
+    this._natureVisible ||= {};
+    this._natureCallbacks[id] = options.onClick;
+    if (!(id in this._natureVisible)) this._natureVisible[id] = false;
+
+    const existing = this.map.getSource(id);
+    if (existing) {
+      existing.setData(data);
+      this.setNaturePolygonVisible(id, this._natureVisible[id]);
+      return;
+    }
+
+    this.map.addSource(id, { type: "geojson", data });
+    this.map.addLayer({
+      id: `${id}-fill`,
+      type: "fill",
+      source: id,
+      paint: {
+        "fill-color": fillColor,
+        "fill-opacity": 0.14,
+      },
+    });
+    this.map.addLayer({
+      id: `${id}-outline`,
+      type: "line",
+      source: id,
+      paint: {
+        "line-color": lineColor,
+        "line-width": ["interpolate", ["linear"], ["zoom"], 1, 1, 6, 1.8, 12, 2.4],
+        "line-opacity": 0.8,
+      },
+    });
+    this.map.addLayer({
+      id: `${id}-labels`,
+      type: "symbol",
+      source: id,
+      minzoom: 1,
+      layout: {
+        "text-field": ["get", "name"],
+        "text-font": ["Noto Sans Bold"],
+        "text-size": ["interpolate", ["linear"], ["zoom"], 2, 10, 6, 13, 12, 15],
+        "text-max-width": 8,
+        "text-padding": 2,
+      },
+      paint: {
+        "text-color": labelColor,
+        "text-halo-color": "rgba(255,255,255,0.9)",
+        "text-halo-width": 1.3,
+      },
+    });
+    this._natureHoverBound ||= new Set();
+    if (!this._natureHoverBound.has(id)) {
+      this.map.on("mouseenter", `${id}-fill`, () => {
+        this.map.getCanvas().style.cursor = "pointer";
+      });
+      this.map.on("mouseleave", `${id}-fill`, () => {
+        this.map.getCanvas().style.cursor = "";
+      });
+      this._natureHoverBound.add(id);
+    }
+    this.setNaturePolygonVisible(id, this._natureVisible[id]);
+  }
+
+  setNaturePolygonVisible(id, visible) {
+    this._natureVisible ||= {};
+    this._natureVisible[id] = visible;
+    const value = visible ? "visible" : "none";
+    for (const layer of [`${id}-fill`, `${id}-outline`, `${id}-labels`]) {
       if (this.map.getLayer(layer)) {
         this.map.setLayoutProperty(layer, "visibility", value);
       }

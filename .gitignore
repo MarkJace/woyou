@@ -64,6 +64,8 @@ ENV/
 *.sqlite-shm
 *.mbtiles-wal
 *.mbtiles-shm
+*.sqlite-journal
+*.mbtiles-journal
 
 # 通用缓存与补丁残留
 .cache/

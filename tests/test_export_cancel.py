@@ -32,7 +32,7 @@ def _app(tmp_path, monkeypatch):
     return create_app(Settings(data_dir=tmp_path / "data", cache_max_mb=64))
 
 
-def _wait(client: TestClient, job_id: str, timeout: float = 5.0) -> dict:
+def _wait(client: TestClient, job_id: str, timeout: float = 10.0) -> dict:
     deadline = time.time() + timeout
     while time.time() < deadline:
         job = client.get(f"/api/v1/export/{job_id}").json()

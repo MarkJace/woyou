@@ -103,18 +103,23 @@ test("home shell, layer panel and settings render", async ({ page }, testInfo) =
 
   await page.click("#nature-btn");
   await expect(page.locator("#nature-panel")).toBeVisible();
-  await page.check("#nature-rivers-toggle");
-  await expect(page.locator("#nature-rivers-toggle")).toBeChecked();
-  await page.uncheck("#nature-rivers-toggle");
-  await page.check("#nature-volcanoes-toggle");
-  await expect(page.locator("#nature-volcanoes-toggle")).toBeChecked();
-  await page.uncheck("#nature-volcanoes-toggle");
-  await page.check("#nature-lakes-toggle");
-  await expect(page.locator("#nature-lakes-toggle")).toBeChecked();
-  await page.uncheck("#nature-lakes-toggle");
-  await page.check("#nature-mountains-toggle");
-  await expect(page.locator("#nature-mountains-toggle")).toBeChecked();
-  await page.uncheck("#nature-mountains-toggle");
+  // 自定义开关的原生 checkbox 被视觉 span 覆盖，点击 label/span 而不是 input。
+  for (const id of [
+    "nature-rivers-toggle",
+    "nature-volcanoes-toggle",
+    "nature-lakes-toggle",
+    "nature-mountains-toggle",
+    "nature-basins-toggle",
+    "nature-deserts-toggle",
+    "nature-rainforests-toggle",
+    "nature-grasslands-toggle",
+    "nature-permafrost-toggle",
+  ]) {
+    await page.click(`#${id} + span`);
+    await expect(page.locator(`#${id}`)).toBeChecked();
+    await page.click(`#${id} + span`);
+    await expect(page.locator(`#${id}`)).not.toBeChecked();
+  }
   await page.click("#nature-close");
   await page.click("#layers-btn");
   await page.check("#elevation-toggle");
@@ -151,9 +156,13 @@ test("random button queues a jump while the map is still initializing", async ({
   );
   await mockPlace(page);
 
+  const configLoaded = page.waitForResponse((response) =>
+    response.url().includes("/api/v1/config")
+  );
   await page.goto("/", { waitUntil: "domcontentloaded" });
+  await configLoaded;
   const before = await page.locator("#status-coords").textContent();
-  await page.click("#random-btn");
+  await page.locator("#random-btn").click();
   await expect
     .poll(() => page.locator("#status-coords").textContent(), { timeout: 12_000 })
     .not.toBe(before);

@@ -2010,6 +2010,21 @@ button {
 .nature-dot.mountains {
   background: linear-gradient(135deg, #5b6b7a 50%, #b45309 50%);
 }
+.nature-dot.basins {
+  background: #0f766e;
+}
+.nature-dot.deserts {
+  background: #d97706;
+}
+.nature-dot.rainforests {
+  background: #15803d;
+}
+.nature-dot.grasslands {
+  background: #a3a300;
+}
+.nature-dot.permafrost {
+  background: #0ea5e9;
+}
 .volcano-legend {
   display: flex;
   flex-wrap: wrap;
@@ -2043,6 +2058,21 @@ button {
 }
 .volcano-legend i.range {
   background: #b45309;
+}
+.volcano-legend i.basin {
+  background: #0f766e;
+}
+.volcano-legend i.desert {
+  background: #d97706;
+}
+.volcano-legend i.rainforest {
+  background: #15803d;
+}
+.volcano-legend i.grassland {
+  background: #a3a300;
+}
+.volcano-legend i.permafrost {
+  background: #0ea5e9;
 }
 @media (max-width: 920px) {
   .nature-panel {

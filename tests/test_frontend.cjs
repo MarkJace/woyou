@@ -402,6 +402,314 @@ const mountainData = {
   ],
 };
 
+const basinData = {
+  title: "世界主要盆地",
+  count: 2,
+  items: [
+    {
+      id: "B01",
+      name: "亚马孙盆地",
+      nameEn: "Amazon Basin",
+      kind: "river",
+      type: "河流盆地",
+      location: "巴西 / 秘鲁 / 哥伦比亚",
+      areaKm2: 7000000,
+      elevationM: 100,
+      rivers: "亚马孙河及其支流",
+      labelLat: -3.5,
+      labelLon: -62,
+      geometry: {
+        type: "Polygon",
+        coordinates: [
+          [
+            [-73, -10],
+            [-70, 2],
+            [-62, 5],
+            [-52, 2],
+            [-48, -4],
+            [-54, -12],
+            [-64, -15],
+            [-73, -10],
+          ],
+        ],
+      },
+      description: "世界面积最大的河流盆地。",
+      imageQuery: "亚马孙盆地",
+    },
+    {
+      id: "B20",
+      name: "塔里木盆地",
+      nameEn: "Tarim Basin",
+      kind: "structural",
+      type: "构造盆地",
+      location: "中国 · 新疆",
+      areaKm2: 1020000,
+      elevationM: 1000,
+      rivers: "塔里木河",
+      labelLat: 39,
+      labelLon: 82,
+      geometry: {
+        type: "Polygon",
+        coordinates: [
+          [
+            [73, 42],
+            [79, 43],
+            [86, 42],
+            [90, 39],
+            [88, 36],
+            [81, 35],
+            [75, 37],
+            [73, 42],
+          ],
+        ],
+      },
+      description: "中国最大的内陆盆地。",
+      imageQuery: "塔里木盆地",
+    },
+  ],
+};
+
+const desertData = {
+  title: "世界主要沙漠",
+  count: 2,
+  items: [
+    {
+      id: "D01",
+      name: "撒哈拉沙漠",
+      nameEn: "Sahara",
+      kind: "hot",
+      type: "热沙漠",
+      location: "北非",
+      areaKm2: 9200000,
+      rainfallMm: 25,
+      labelLat: 23,
+      labelLon: 10,
+      geometry: {
+        type: "Polygon",
+        coordinates: [
+          [
+            [-17, 27],
+            [-5, 31],
+            [10, 34],
+            [25, 34],
+            [35, 31],
+            [35, 24],
+            [30, 18],
+            [20, 15],
+            [10, 15],
+            [0, 18],
+            [-10, 20],
+            [-17, 27],
+          ],
+        ],
+      },
+      description: "世界最大的热沙漠。",
+      imageQuery: "撒哈拉沙漠",
+    },
+    {
+      id: "D04",
+      name: "戈壁沙漠",
+      nameEn: "Gobi Desert",
+      kind: "cold",
+      type: "冷沙漠",
+      location: "中国 / 蒙古",
+      areaKm2: 1295000,
+      rainfallMm: 100,
+      labelLat: 42,
+      labelLon: 103,
+      geometry: {
+        type: "Polygon",
+        coordinates: [
+          [
+            [88, 45],
+            [98, 47],
+            [108, 46],
+            [115, 43],
+            [112, 39],
+            [103, 38],
+            [95, 40],
+            [88, 42],
+            [88, 45],
+          ],
+        ],
+      },
+      description: "亚洲最大的冷沙漠。",
+      imageQuery: "戈壁沙漠",
+    },
+  ],
+};
+
+const rainforestData = {
+  title: "世界主要雨林",
+  count: 2,
+  items: [
+    {
+      id: "R01",
+      name: "亚马孙雨林",
+      nameEn: "Amazon Rainforest",
+      type: "热带雨林",
+      location: "巴西 / 秘鲁",
+      areaKm2: 5500000,
+      climate: "热带雨林气候",
+      labelLat: -4,
+      labelLon: -62,
+      geometry: {
+        type: "Polygon",
+        coordinates: [
+          [
+            [-73, -10],
+            [-70, 2],
+            [-50, 0],
+            [-55, -14],
+            [-73, -10],
+          ],
+        ],
+      },
+      description: "世界最大的热带雨林。",
+      imageQuery: "亚马孙雨林",
+    },
+    {
+      id: "R12",
+      name: "太平洋西北温带雨林",
+      nameEn: "Pacific Northwest Temperate Rainforest",
+      type: "温带雨林",
+      location: "美国 / 加拿大",
+      areaKm2: 100000,
+      climate: "温带海洋性气候",
+      labelLat: 49,
+      labelLon: -127,
+      geometry: {
+        type: "Polygon",
+        coordinates: [
+          [
+            [-135, 58],
+            [-128, 58],
+            [-122, 48],
+            [-124, 42],
+            [-135, 58],
+          ],
+        ],
+      },
+      description: "北美太平洋沿岸的温带雨林。",
+      imageQuery: "太平洋西北温带雨林",
+    },
+  ],
+};
+
+const grasslandData = {
+  title: "世界主要草原",
+  count: 2,
+  items: [
+    {
+      id: "G01",
+      name: "欧亚草原",
+      nameEn: "Eurasian Steppe",
+      type: "温带草原",
+      location: "俄罗斯 / 哈萨克斯坦 / 蒙古",
+      areaKm2: 8000000,
+      climate: "温带大陆性气候",
+      labelLat: 50,
+      labelLon: 75,
+      geometry: {
+        type: "Polygon",
+        coordinates: [
+          [
+            [25, 55],
+            [80, 55],
+            [120, 45],
+            [75, 45],
+            [25, 55],
+          ],
+        ],
+      },
+      description: "横贯欧亚大陆的草原带。",
+      imageQuery: "欧亚草原",
+    },
+    {
+      id: "G02",
+      name: "北美大草原",
+      nameEn: "North American Prairie",
+      type: "温带草原",
+      location: "美国 / 加拿大",
+      areaKm2: 1500000,
+      climate: "温带大陆性气候",
+      labelLat: 42,
+      labelLon: -98,
+      geometry: {
+        type: "Polygon",
+        coordinates: [
+          [
+            [-105, 52],
+            [-95, 52],
+            [-90, 35],
+            [-100, 32],
+            [-105, 52],
+          ],
+        ],
+      },
+      description: "北美中部的草原。",
+      imageQuery: "北美大草原",
+    },
+  ],
+};
+
+const permafrostData = {
+  title: "世界主要冻土",
+  count: 2,
+  items: [
+    {
+      id: "P01",
+      name: "西伯利亚连续冻土",
+      nameEn: "Siberian Continuous Permafrost",
+      type: "连续冻土",
+      location: "俄罗斯 · 西伯利亚",
+      areaKm2: 5000000,
+      meanTempC: -8,
+      labelLat: 68,
+      labelLon: 110,
+      geometry: {
+        type: "Polygon",
+        coordinates: [
+          [
+            [60, 70],
+            [100, 75],
+            [140, 72],
+            [120, 60],
+            [60, 70],
+          ],
+        ],
+      },
+      description: "北半球面积最大的连续冻土区。",
+      imageQuery: "西伯利亚连续冻土",
+    },
+    {
+      id: "P05",
+      name: "青藏高原冻土",
+      nameEn: "Tibetan Plateau Permafrost",
+      type: "高海拔冻土",
+      location: "中国 · 西藏 / 青海",
+      areaKm2: 1500000,
+      meanTempC: -2,
+      labelLat: 34,
+      labelLon: 90,
+      geometry: {
+        type: "Polygon",
+        coordinates: [
+          [
+            [75, 38],
+            [90, 39],
+            [102, 37],
+            [90, 30],
+            [75, 38],
+          ],
+        ],
+      },
+      description: "中低纬度面积最大的高海拔冻土区。",
+      imageQuery: "青藏高原冻土",
+    },
+  ],
+};
+
 win.fetch = async (url, options = {}) => {
   calls.push(url);
   win.lastFetchOptions = options;
@@ -513,6 +821,11 @@ win.fetch = async (url, options = {}) => {
   else if (url.includes("/static/data/volcanoes.json")) data = volcanoData;
   else if (url.includes("/static/data/lakes.json")) data = lakeData;
   else if (url.includes("/static/data/mountains.json")) data = mountainData;
+  else if (url.includes("/static/data/basins.json")) data = basinData;
+  else if (url.includes("/static/data/deserts.json")) data = desertData;
+  else if (url.includes("/static/data/rainforests.json")) data = rainforestData;
+  else if (url.includes("/static/data/grasslands.json")) data = grasslandData;
+  else if (url.includes("/static/data/permafrost.json")) data = permafrostData;
   else if (url.includes("/static/data/rivers.json")) data = riverData;
   else if (url.includes("/static/data/wonders.json")) data = wonders;
   else if (url.includes("/place?")) data = place;
@@ -930,6 +1243,189 @@ const hidden = () => win.document.getElementById("weather-card").classList.conta
   assert.equal(state.map.map.getLayoutProperty("mountains-points", "visibility"), "none");
   assert.ok(!win.location.search.includes("mountains=1"));
 
+  // ---- 自然地理特征：盆地 ----
+  const basinToggle = win.document.getElementById("nature-basins-toggle");
+  basinToggle.checked = true;
+  basinToggle.dispatchEvent(new win.Event("change", { bubbles: true }));
+  await wait(40);
+  assert.equal(state.areas.basins.visible, true);
+  assert.equal(state.areas.basins.items.length, 2);
+  assert.ok(state.map.map.getSource("basins"));
+  assert.ok(state.map.map.getLayer("basins-fill"));
+  assert.ok(state.map.map.getLayer("basins-labels"));
+  assert.equal(state.map.map.getLayoutProperty("basins-fill", "visibility"), "visible");
+  assert.ok(
+    [...win.document.querySelectorAll("[data-basin-count]")].every((el) =>
+      el.textContent.includes("2 个")
+    )
+  );
+  assert.ok(natureButton.classList.contains("active"));
+
+  const basinQuery = state.map.map.queryRenderedFeatures;
+  state.map.map.queryRenderedFeatures = (point, options = {}) => {
+    if ((options.layers || []).some((id) => id.startsWith("basins"))) {
+      return [
+        {
+          type: "Feature",
+          properties: { id: "B01" },
+          geometry: { type: "Polygon", coordinates: [] },
+        },
+      ];
+    }
+    return [];
+  };
+  for (const handler of state.map.map.events.click || []) {
+    handler({ point: { x: 1, y: 1 }, lngLat: { lat: -3.5, lng: -62 } });
+  }
+  state.map.map.queryRenderedFeatures = basinQuery;
+  await wait(30);
+  assert.equal(win.document.getElementById("wonder-title").textContent, "亚马孙盆地");
+  assert.equal(win.document.getElementById("wonder-badge").textContent, "盆地");
+  assert.equal(win.document.getElementById("wonder-kicker").textContent, "世界盆地");
+  const basinFacts = [...win.document.querySelectorAll("#wonder-facts .wonder-fact")];
+  assert.ok(basinFacts.some((el) => el.textContent.includes("7,000,000 km²")));
+  assert.ok(basinFacts.some((el) => el.textContent.includes("100 m")));
+  await click("#wonder-close");
+
+  basinToggle.checked = false;
+  basinToggle.dispatchEvent(new win.Event("change", { bubbles: true }));
+  await flush();
+  assert.equal(state.areas.basins.visible, false);
+  assert.equal(state.map.map.getLayoutProperty("basins-fill", "visibility"), "none");
+  assert.ok(!win.location.search.includes("basins=1"));
+
+  // ---- 自然地理特征：沙漠 ----
+  const desertToggle = win.document.getElementById("nature-deserts-toggle");
+  desertToggle.checked = true;
+  desertToggle.dispatchEvent(new win.Event("change", { bubbles: true }));
+  await wait(40);
+  assert.equal(state.areas.deserts.visible, true);
+  assert.equal(state.areas.deserts.items.length, 2);
+  assert.ok(state.map.map.getSource("deserts"));
+  assert.ok(state.map.map.getLayer("deserts-fill"));
+  assert.equal(state.map.map.getLayoutProperty("deserts-fill", "visibility"), "visible");
+  assert.ok(
+    [...win.document.querySelectorAll("[data-desert-count]")].every((el) =>
+      el.textContent.includes("2 个")
+    )
+  );
+  assert.ok(natureButton.classList.contains("active"));
+
+  const desertQuery = state.map.map.queryRenderedFeatures;
+  state.map.map.queryRenderedFeatures = (point, options = {}) => {
+    if ((options.layers || []).some((id) => id.startsWith("deserts"))) {
+      return [
+        {
+          type: "Feature",
+          properties: { id: "D01" },
+          geometry: { type: "Polygon", coordinates: [] },
+        },
+      ];
+    }
+    return [];
+  };
+  for (const handler of state.map.map.events.click || []) {
+    handler({ point: { x: 1, y: 1 }, lngLat: { lat: 23, lng: 10 } });
+  }
+  state.map.map.queryRenderedFeatures = desertQuery;
+  await wait(30);
+  assert.equal(win.document.getElementById("wonder-title").textContent, "撒哈拉沙漠");
+  assert.equal(win.document.getElementById("wonder-badge").textContent, "沙漠");
+  assert.equal(win.document.getElementById("wonder-kicker").textContent, "世界沙漠");
+  const desertFacts = [...win.document.querySelectorAll("#wonder-facts .wonder-fact")];
+  assert.ok(desertFacts.some((el) => el.textContent.includes("9,200,000 km²")));
+  assert.ok(desertFacts.some((el) => el.textContent.includes("25 mm")));
+  await click("#wonder-close");
+
+  desertToggle.checked = false;
+  desertToggle.dispatchEvent(new win.Event("change", { bubbles: true }));
+  await flush();
+  assert.equal(state.areas.deserts.visible, false);
+  assert.equal(state.map.map.getLayoutProperty("deserts-fill", "visibility"), "none");
+  assert.ok(!win.location.search.includes("deserts=1"));
+
+  // ---- 自然地理特征：雨林 / 草原 / 冻土 ----
+  const areaCases = [
+    {
+      id: "rainforests",
+      itemId: "R01",
+      title: "亚马孙雨林",
+      badge: "雨林",
+      kicker: "世界雨林",
+      fact: "5,500,000 km²",
+      countAttr: "data-rainforest-count",
+    },
+    {
+      id: "grasslands",
+      itemId: "G01",
+      title: "欧亚草原",
+      badge: "草原",
+      kicker: "世界草原",
+      fact: "8,000,000 km²",
+      countAttr: "data-grassland-count",
+    },
+    {
+      id: "permafrost",
+      itemId: "P01",
+      title: "西伯利亚连续冻土",
+      badge: "冻土",
+      kicker: "世界冻土",
+      fact: "5,000,000 km²",
+      countAttr: "data-permafrost-count",
+    },
+  ];
+  for (const item of areaCases) {
+    const toggle = win.document.getElementById(`nature-${item.id}-toggle`);
+    toggle.checked = true;
+    toggle.dispatchEvent(new win.Event("change", { bubbles: true }));
+    await wait(40);
+    assert.equal(state.areas[item.id].visible, true);
+    assert.equal(state.areas[item.id].items.length, 2);
+    assert.ok(state.map.map.getSource(item.id));
+    assert.ok(state.map.map.getLayer(`${item.id}-fill`));
+    assert.equal(state.map.map.getLayoutProperty(`${item.id}-fill`, "visibility"), "visible");
+    assert.ok(
+      [...win.document.querySelectorAll(`[${item.countAttr}]`)].every((el) =>
+        el.textContent.includes("2 个")
+      )
+    );
+
+    const original = state.map.map.queryRenderedFeatures;
+    state.map.map.queryRenderedFeatures = (point, options = {}) => {
+      if ((options.layers || []).some((id) => id.startsWith(item.id))) {
+        return [
+          {
+            type: "Feature",
+            properties: { id: item.itemId },
+            geometry: { type: "Polygon", coordinates: [] },
+          },
+        ];
+      }
+      return [];
+    };
+    for (const handler of state.map.map.events.click || []) {
+      handler({ point: { x: 1, y: 1 }, lngLat: { lat: 0, lng: 0 } });
+    }
+    state.map.map.queryRenderedFeatures = original;
+    await wait(30);
+    assert.equal(win.document.getElementById("wonder-title").textContent, item.title);
+    assert.equal(win.document.getElementById("wonder-badge").textContent, item.badge);
+    assert.equal(win.document.getElementById("wonder-kicker").textContent, item.kicker);
+    assert.ok(
+      [...win.document.querySelectorAll("#wonder-facts .wonder-fact")].some((el) =>
+        el.textContent.includes(item.fact)
+      )
+    );
+    await click("#wonder-close");
+
+    toggle.checked = false;
+    toggle.dispatchEvent(new win.Event("change", { bubbles: true }));
+    await flush();
+    assert.equal(state.areas[item.id].visible, false);
+    assert.equal(state.map.map.getLayoutProperty(`${item.id}-fill`, "visibility"), "none");
+    assert.ok(!win.location.search.includes(`${item.id}=1`));
+  }
+
   await click("#nature-close");
   assert.ok(naturePanel.classList.contains("hidden"));
   assert.equal(natureButton.getAttribute("aria-expanded"), "false");
@@ -1115,7 +1611,7 @@ const hidden = () => win.document.getElementById("weather-card").classList.conta
   assert.notDeepEqual(state.map.map.center, beforeRandom);
 
   console.log(
-    "Frontend interactions passed: layers/weather/radar, nature panel with rivers/volcanoes/lakes/mountains, detail cards, place panel/city, share link, bookmarks search/bulk, viewport prefetch, annual timeline, compare, cache, measure, terrain, export, random teleport, world wonders."
+    "Frontend interactions passed: layers/weather/radar, nature panel with rivers/volcanoes/lakes/mountains/basins/deserts/rainforests/grasslands/permafrost, detail cards, place panel/city, share link, bookmarks search/bulk, viewport prefetch, annual timeline, compare, cache, measure, terrain, export, random teleport, world wonders."
   );
   dom.window.close();
 })().catch((error) => {

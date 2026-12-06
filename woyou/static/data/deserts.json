@@ -1,0 +1,1658 @@
+{
+  "title": "世界主要沙漠",
+  "source": "编辑整理，参考公开地理资料（2026-12）",
+  "note": "边界为简化示意范围，不是精确的沙漠界线；面积为近似值，沙漠边缘会随季节与年份变化。",
+  "count": 34,
+  "items": [
+    {
+      "id": "D01",
+      "name": "撒哈拉沙漠",
+      "nameEn": "Sahara",
+      "kind": "hot",
+      "type": "热沙漠",
+      "location": "北非（摩洛哥 / 阿尔及利亚 / 利比亚 / 埃及 / 苏丹 / 乍得 / 尼日尔 / 马里 / 毛里塔尼亚）",
+      "areaKm2": 9200000,
+      "rainfallMm": 25,
+      "labelLat": 23.0,
+      "labelLon": 10.0,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -17,
+              27
+            ],
+            [
+              -5,
+              31
+            ],
+            [
+              10,
+              34
+            ],
+            [
+              25,
+              34
+            ],
+            [
+              35,
+              31
+            ],
+            [
+              35,
+              24
+            ],
+            [
+              30,
+              18
+            ],
+            [
+              20,
+              15
+            ],
+            [
+              10,
+              15
+            ],
+            [
+              0,
+              18
+            ],
+            [
+              -10,
+              20
+            ],
+            [
+              -17,
+              27
+            ]
+          ]
+        ]
+      },
+      "description": "世界最大的热沙漠，横贯北非，沙丘、砾漠、岩石高原与绿洲交错。",
+      "imageQuery": "撒哈拉沙漠"
+    },
+    {
+      "id": "D02",
+      "name": "阿拉伯沙漠",
+      "nameEn": "Arabian Desert",
+      "kind": "hot",
+      "type": "热沙漠",
+      "location": "沙特阿拉伯 / 也门 / 阿曼 / 阿联酋 / 约旦 / 伊拉克",
+      "areaKm2": 2330000,
+      "rainfallMm": 100,
+      "labelLat": 25.0,
+      "labelLon": 45.0,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              35,
+              32
+            ],
+            [
+              43,
+              32
+            ],
+            [
+              55,
+              28
+            ],
+            [
+              57,
+              20
+            ],
+            [
+              52,
+              15
+            ],
+            [
+              44,
+              14
+            ],
+            [
+              39,
+              20
+            ],
+            [
+              35,
+              25
+            ],
+            [
+              35,
+              32
+            ]
+          ]
+        ]
+      },
+      "description": "阿拉伯半岛的主体沙漠，包含鲁卜哈利、内夫得与达赫纳等区域。",
+      "imageQuery": "阿拉伯沙漠"
+    },
+    {
+      "id": "D03",
+      "name": "鲁卜哈利沙漠",
+      "nameEn": "Rub' al Khali",
+      "kind": "hot",
+      "type": "热沙漠",
+      "location": "沙特阿拉伯 / 阿曼 / 阿联酋 / 也门",
+      "areaKm2": 650000,
+      "rainfallMm": 50,
+      "labelLat": 20.0,
+      "labelLon": 50.0,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              45,
+              23
+            ],
+            [
+              52,
+              23
+            ],
+            [
+              56,
+              20
+            ],
+            [
+              55,
+              17
+            ],
+            [
+              50,
+              16
+            ],
+            [
+              46,
+              18
+            ],
+            [
+              44,
+              20
+            ],
+            [
+              45,
+              23
+            ]
+          ]
+        ]
+      },
+      "description": "“空 quarter”，世界最大的连续沙海，沙丘高度可达数百米。",
+      "imageQuery": "鲁卜哈利沙漠"
+    },
+    {
+      "id": "D04",
+      "name": "戈壁沙漠",
+      "nameEn": "Gobi Desert",
+      "kind": "cold",
+      "type": "冷沙漠",
+      "location": "中国 / 蒙古",
+      "areaKm2": 1295000,
+      "rainfallMm": 100,
+      "labelLat": 42.0,
+      "labelLon": 103.0,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              88,
+              45
+            ],
+            [
+              98,
+              47
+            ],
+            [
+              108,
+              46
+            ],
+            [
+              115,
+              43
+            ],
+            [
+              112,
+              39
+            ],
+            [
+              103,
+              38
+            ],
+            [
+              95,
+              40
+            ],
+            [
+              88,
+              42
+            ],
+            [
+              88,
+              45
+            ]
+          ]
+        ]
+      },
+      "description": "亚洲最大的冷沙漠，横跨蒙古高原与中国北方，以砾漠和戈壁滩为主。",
+      "imageQuery": "戈壁沙漠"
+    },
+    {
+      "id": "D05",
+      "name": "塔克拉玛干沙漠",
+      "nameEn": "Taklamakan Desert",
+      "kind": "hot",
+      "type": "热沙漠",
+      "location": "中国 · 新疆",
+      "areaKm2": 337000,
+      "rainfallMm": 50,
+      "labelLat": 38.5,
+      "labelLon": 82.0,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              75,
+              41
+            ],
+            [
+              80,
+              42
+            ],
+            [
+              86,
+              41
+            ],
+            [
+              88,
+              38
+            ],
+            [
+              85,
+              36
+            ],
+            [
+              79,
+              36
+            ],
+            [
+              75,
+              38
+            ],
+            [
+              75,
+              41
+            ]
+          ]
+        ]
+      },
+      "description": "中国最大的沙漠，位于塔里木盆地中部，流动沙丘占很大比例。",
+      "imageQuery": "塔克拉玛干沙漠"
+    },
+    {
+      "id": "D06",
+      "name": "卡拉哈里沙漠",
+      "nameEn": "Kalahari Desert",
+      "kind": "hot",
+      "type": "热沙漠",
+      "location": "博茨瓦纳 / 纳米比亚 / 南非",
+      "areaKm2": 900000,
+      "rainfallMm": 150,
+      "labelLat": -24.0,
+      "labelLon": 21.0,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              15,
+              -20
+            ],
+            [
+              20,
+              -18
+            ],
+            [
+              25,
+              -20
+            ],
+            [
+              27,
+              -25
+            ],
+            [
+              25,
+              -30
+            ],
+            [
+              20,
+              -31
+            ],
+            [
+              16,
+              -27
+            ],
+            [
+              15,
+              -20
+            ]
+          ]
+        ]
+      },
+      "description": "南部非洲的沙质盆地沙漠，并非完全无雨，草原与灌木穿插其间。",
+      "imageQuery": "卡拉哈里沙漠"
+    },
+    {
+      "id": "D07",
+      "name": "纳米布沙漠",
+      "nameEn": "Namib Desert",
+      "kind": "coastal",
+      "type": "海岸沙漠",
+      "location": "纳米比亚 / 安哥拉 / 南非",
+      "areaKm2": 81000,
+      "rainfallMm": 20,
+      "labelLat": -24.0,
+      "labelLon": 14.0,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              11.5,
+              -17
+            ],
+            [
+              15,
+              -17
+            ],
+            [
+              16,
+              -22
+            ],
+            [
+              17,
+              -28
+            ],
+            [
+              15,
+              -30
+            ],
+            [
+              12,
+              -28
+            ],
+            [
+              11,
+              -23
+            ],
+            [
+              11.5,
+              -17
+            ]
+          ]
+        ]
+      },
+      "description": "非洲西南岸的古老海岸沙漠，本格拉寒流造就了极低的降水量与雾带。",
+      "imageQuery": "纳米布沙漠"
+    },
+    {
+      "id": "D08",
+      "name": "阿塔卡马沙漠",
+      "nameEn": "Atacama Desert",
+      "kind": "coastal",
+      "type": "海岸沙漠",
+      "location": "智利 / 秘鲁 / 玻利维亚 / 阿根廷",
+      "areaKm2": 105000,
+      "rainfallMm": 2,
+      "labelLat": -24.0,
+      "labelLon": -69.0,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -71,
+              -18
+            ],
+            [
+              -68,
+              -18
+            ],
+            [
+              -67,
+              -25
+            ],
+            [
+              -69,
+              -28
+            ],
+            [
+              -71,
+              -27
+            ],
+            [
+              -71,
+              -22
+            ],
+            [
+              -71,
+              -18
+            ]
+          ]
+        ]
+      },
+      "description": "世界上最干燥的非极地沙漠之一，部分气象站多年无有效降水。",
+      "imageQuery": "阿塔卡马沙漠"
+    },
+    {
+      "id": "D09",
+      "name": "大维多利亚沙漠",
+      "nameEn": "Great Victoria Desert",
+      "kind": "hot",
+      "type": "热沙漠",
+      "location": "澳大利亚 · 西澳 / 南澳",
+      "areaKm2": 348750,
+      "rainfallMm": 200,
+      "labelLat": -30.0,
+      "labelLon": 129.0,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              122,
+              -28
+            ],
+            [
+              130,
+              -26
+            ],
+            [
+              136,
+              -30
+            ],
+            [
+              133,
+              -33
+            ],
+            [
+              126,
+              -33
+            ],
+            [
+              122,
+              -31
+            ],
+            [
+              122,
+              -28
+            ]
+          ]
+        ]
+      },
+      "description": "澳大利亚最大的沙漠，由沙丘、盐湖与稀疏灌丛组成。",
+      "imageQuery": "大维多利亚沙漠"
+    },
+    {
+      "id": "D10",
+      "name": "大沙沙漠",
+      "nameEn": "Great Sandy Desert",
+      "kind": "hot",
+      "type": "热沙漠",
+      "location": "澳大利亚 · 西澳",
+      "areaKm2": 284993,
+      "rainfallMm": 200,
+      "labelLat": -22.0,
+      "labelLon": 123.0,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              120,
+              -19
+            ],
+            [
+              126,
+              -18
+            ],
+            [
+              128,
+              -22
+            ],
+            [
+              126,
+              -26
+            ],
+            [
+              121,
+              -25
+            ],
+            [
+              119,
+              -22
+            ],
+            [
+              120,
+              -19
+            ]
+          ]
+        ]
+      },
+      "description": "澳大利亚西北部的红色沙丘沙漠，雨季时局部会短暂变绿。",
+      "imageQuery": "大沙沙漠"
+    },
+    {
+      "id": "D11",
+      "name": "辛普森沙漠",
+      "nameEn": "Simpson Desert",
+      "kind": "hot",
+      "type": "热沙漠",
+      "location": "澳大利亚 · 北领地 / 南澳 / 昆士兰",
+      "areaKm2": 176500,
+      "rainfallMm": 150,
+      "labelLat": -26.0,
+      "labelLon": 138.0,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              135,
+              -23
+            ],
+            [
+              141,
+              -23
+            ],
+            [
+              142,
+              -27
+            ],
+            [
+              138,
+              -29
+            ],
+            [
+              134,
+              -27
+            ],
+            [
+              135,
+              -23
+            ]
+          ]
+        ]
+      },
+      "description": "以平行红色沙丘著称，沙丘走向与盛行风方向一致。",
+      "imageQuery": "辛普森沙漠"
+    },
+    {
+      "id": "D12",
+      "name": "吉布森沙漠",
+      "nameEn": "Gibson Desert",
+      "kind": "hot",
+      "type": "热沙漠",
+      "location": "澳大利亚 · 西澳",
+      "areaKm2": 156300,
+      "rainfallMm": 200,
+      "labelLat": -25.0,
+      "labelLon": 126.0,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              122,
+              -23
+            ],
+            [
+              129,
+              -23
+            ],
+            [
+              130,
+              -27
+            ],
+            [
+              126,
+              -28
+            ],
+            [
+              122,
+              -26
+            ],
+            [
+              122,
+              -23
+            ]
+          ]
+        ]
+      },
+      "description": "澳大利亚中西部的砾漠与沙丘混合区，人烟稀少。",
+      "imageQuery": "吉布森沙漠"
+    },
+    {
+      "id": "D13",
+      "name": "莫哈韦沙漠",
+      "nameEn": "Mojave Desert",
+      "kind": "hot",
+      "type": "热沙漠",
+      "location": "美国 · 加利福尼亚 / 内华达 / 亚利桑那 / 犹他",
+      "areaKm2": 124000,
+      "rainfallMm": 150,
+      "labelLat": 35.0,
+      "labelLon": -115.5,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -118,
+              37
+            ],
+            [
+              -114,
+              37
+            ],
+            [
+              -113,
+              34
+            ],
+            [
+              -116,
+              33
+            ],
+            [
+              -119,
+              34
+            ],
+            [
+              -118,
+              37
+            ]
+          ]
+        ]
+      },
+      "description": "北美四州交界的沙漠，约书亚树、死亡谷与拉斯维加斯位于其中。",
+      "imageQuery": "莫哈韦沙漠"
+    },
+    {
+      "id": "D14",
+      "name": "索诺兰沙漠",
+      "nameEn": "Sonoran Desert",
+      "kind": "hot",
+      "type": "热沙漠",
+      "location": "美国 / 墨西哥",
+      "areaKm2": 260000,
+      "rainfallMm": 200,
+      "labelLat": 30.0,
+      "labelLon": -112.0,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -115,
+              32
+            ],
+            [
+              -110,
+              32
+            ],
+            [
+              -109,
+              28
+            ],
+            [
+              -112,
+              25
+            ],
+            [
+              -116,
+              27
+            ],
+            [
+              -117,
+              30
+            ],
+            [
+              -115,
+              32
+            ]
+          ]
+        ]
+      },
+      "description": "北美生物多样性最高的沙漠之一，巨人柱仙人掌是其标志。",
+      "imageQuery": "索诺兰沙漠"
+    },
+    {
+      "id": "D15",
+      "name": "奇瓦瓦沙漠",
+      "nameEn": "Chihuahuan Desert",
+      "kind": "hot",
+      "type": "热沙漠",
+      "location": "墨西哥 / 美国",
+      "areaKm2": 362000,
+      "rainfallMm": 250,
+      "labelLat": 29.0,
+      "labelLon": -105.0,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -108,
+              32
+            ],
+            [
+              -103,
+              32
+            ],
+            [
+              -102,
+              27
+            ],
+            [
+              -105,
+              24
+            ],
+            [
+              -108,
+              27
+            ],
+            [
+              -108,
+              32
+            ]
+          ]
+        ]
+      },
+      "description": "墨西哥北部与美国西南部的沙漠，以石灰岩山地和灌木荒漠为主。",
+      "imageQuery": "奇瓦瓦沙漠"
+    },
+    {
+      "id": "D16",
+      "name": "巴塔哥尼亚沙漠",
+      "nameEn": "Patagonian Desert",
+      "kind": "cold",
+      "type": "冷沙漠",
+      "location": "阿根廷 / 智利",
+      "areaKm2": 572000,
+      "rainfallMm": 150,
+      "labelLat": -45.0,
+      "labelLon": -67.0,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -70,
+              -40
+            ],
+            [
+              -63,
+              -40
+            ],
+            [
+              -62,
+              -47
+            ],
+            [
+              -66,
+              -50
+            ],
+            [
+              -70,
+              -48
+            ],
+            [
+              -71,
+              -44
+            ],
+            [
+              -70,
+              -40
+            ]
+          ]
+        ]
+      },
+      "description": "南美洲南部的冷沙漠，受安第斯山雨影影响，风力强劲。",
+      "imageQuery": "巴塔哥尼亚沙漠"
+    },
+    {
+      "id": "D17",
+      "name": "塔尔沙漠",
+      "nameEn": "Thar Desert",
+      "kind": "hot",
+      "type": "热沙漠",
+      "location": "印度 / 巴基斯坦",
+      "areaKm2": 200000,
+      "rainfallMm": 250,
+      "labelLat": 27.0,
+      "labelLon": 72.0,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              69,
+              30
+            ],
+            [
+              74,
+              30
+            ],
+            [
+              75,
+              26
+            ],
+            [
+              72,
+              23
+            ],
+            [
+              68,
+              25
+            ],
+            [
+              68,
+              28
+            ],
+            [
+              69,
+              30
+            ]
+          ]
+        ]
+      },
+      "description": "南亚西北部的人口稠密沙漠，灌溉农业与沙丘共存。",
+      "imageQuery": "塔尔沙漠"
+    },
+    {
+      "id": "D18",
+      "name": "卡拉库姆沙漠",
+      "nameEn": "Karakum Desert",
+      "kind": "hot",
+      "type": "热沙漠",
+      "location": "土库曼斯坦",
+      "areaKm2": 350000,
+      "rainfallMm": 120,
+      "labelLat": 39.0,
+      "labelLon": 58.0,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              53,
+              42
+            ],
+            [
+              60,
+              43
+            ],
+            [
+              64,
+              40
+            ],
+            [
+              63,
+              36
+            ],
+            [
+              58,
+              35
+            ],
+            [
+              54,
+              37
+            ],
+            [
+              53,
+              42
+            ]
+          ]
+        ]
+      },
+      "description": "中亚的沙质沙漠，卡拉库姆运河从阿姆河引水穿过。",
+      "imageQuery": "卡拉库姆沙漠"
+    },
+    {
+      "id": "D19",
+      "name": "克孜勒库姆沙漠",
+      "nameEn": "Kyzylkum Desert",
+      "kind": "hot",
+      "type": "热沙漠",
+      "location": "乌兹别克斯坦 / 哈萨克斯坦 / 土库曼斯坦",
+      "areaKm2": 298000,
+      "rainfallMm": 130,
+      "labelLat": 42.0,
+      "labelLon": 63.0,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              60,
+              45
+            ],
+            [
+              66,
+              45
+            ],
+            [
+              68,
+              42
+            ],
+            [
+              66,
+              39
+            ],
+            [
+              61,
+              39
+            ],
+            [
+              59,
+              42
+            ],
+            [
+              60,
+              45
+            ]
+          ]
+        ]
+      },
+      "description": "中亚的红色沙丘沙漠，阿姆河与锡尔河之间。",
+      "imageQuery": "克孜勒库姆沙漠"
+    },
+    {
+      "id": "D20",
+      "name": "卢特沙漠",
+      "nameEn": "Dasht-e Lut",
+      "kind": "hot",
+      "type": "热沙漠",
+      "location": "伊朗",
+      "areaKm2": 51800,
+      "rainfallMm": 30,
+      "labelLat": 31.0,
+      "labelLon": 59.0,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              57,
+              35
+            ],
+            [
+              60,
+              35
+            ],
+            [
+              61,
+              30
+            ],
+            [
+              59,
+              27
+            ],
+            [
+              57,
+              29
+            ],
+            [
+              57,
+              35
+            ]
+          ]
+        ]
+      },
+      "description": "地球上地表温度最高的地方之一，雅丹与沙丘地貌壮观。",
+      "imageQuery": "卢特沙漠"
+    },
+    {
+      "id": "D21",
+      "name": "卡维尔盐漠",
+      "nameEn": "Dasht-e Kavir",
+      "kind": "salt",
+      "type": "盐漠",
+      "location": "伊朗",
+      "areaKm2": 77600,
+      "rainfallMm": 60,
+      "labelLat": 34.0,
+      "labelLon": 54.0,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              51,
+              36
+            ],
+            [
+              56,
+              37
+            ],
+            [
+              57,
+              34
+            ],
+            [
+              55,
+              31
+            ],
+            [
+              51,
+              32
+            ],
+            [
+              51,
+              36
+            ]
+          ]
+        ]
+      },
+      "description": "伊朗中部的盐漠，盐壳、泥滩与间歇性盐湖广布。",
+      "imageQuery": "卡维尔盐漠"
+    },
+    {
+      "id": "D22",
+      "name": "雷吉斯坦沙漠",
+      "nameEn": "Registan Desert",
+      "kind": "hot",
+      "type": "热沙漠",
+      "location": "阿富汗",
+      "areaKm2": 40000,
+      "rainfallMm": 100,
+      "labelLat": 30.0,
+      "labelLon": 65.0,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              63,
+              32
+            ],
+            [
+              68,
+              32
+            ],
+            [
+              69,
+              29
+            ],
+            [
+              66,
+              27
+            ],
+            [
+              62,
+              29
+            ],
+            [
+              63,
+              32
+            ]
+          ]
+        ]
+      },
+      "description": "阿富汗南部的沙丘沙漠，季节性河流与绿洲分布其间。",
+      "imageQuery": "雷吉斯坦沙漠"
+    },
+    {
+      "id": "D23",
+      "name": "巴丹吉林沙漠",
+      "nameEn": "Badain Jaran Desert",
+      "kind": "hot",
+      "type": "热沙漠",
+      "location": "中国 · 内蒙古",
+      "areaKm2": 49000,
+      "rainfallMm": 80,
+      "labelLat": 40.0,
+      "labelLon": 102.0,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              99,
+              42
+            ],
+            [
+              104,
+              42
+            ],
+            [
+              105,
+              39
+            ],
+            [
+              102,
+              38
+            ],
+            [
+              99,
+              39
+            ],
+            [
+              99,
+              42
+            ]
+          ]
+        ]
+      },
+      "description": "以高大沙山与沙漠湖泊共存闻名，最高沙丘相对高度超过 200 米。",
+      "imageQuery": "巴丹吉林沙漠"
+    },
+    {
+      "id": "D24",
+      "name": "腾格里沙漠",
+      "nameEn": "Tengger Desert",
+      "kind": "hot",
+      "type": "热沙漠",
+      "location": "中国 · 内蒙古 / 宁夏 / 甘肃",
+      "areaKm2": 36700,
+      "rainfallMm": 150,
+      "labelLat": 38.0,
+      "labelLon": 105.0,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              103,
+              39
+            ],
+            [
+              107,
+              39
+            ],
+            [
+              107,
+              37
+            ],
+            [
+              104,
+              36
+            ],
+            [
+              102,
+              37
+            ],
+            [
+              103,
+              39
+            ]
+          ]
+        ]
+      },
+      "description": "中国第四大沙漠，沙丘与湖盆交错，包兰铁路穿境而过。",
+      "imageQuery": "腾格里沙漠"
+    },
+    {
+      "id": "D25",
+      "name": "库布齐沙漠",
+      "nameEn": "Kubuqi Desert",
+      "kind": "hot",
+      "type": "热沙漠",
+      "location": "中国 · 内蒙古",
+      "areaKm2": 18600,
+      "rainfallMm": 200,
+      "labelLat": 39.5,
+      "labelLon": 108.0,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              106,
+              41
+            ],
+            [
+              110,
+              41
+            ],
+            [
+              111,
+              39
+            ],
+            [
+              108,
+              38
+            ],
+            [
+              106,
+              39
+            ],
+            [
+              106,
+              41
+            ]
+          ]
+        ]
+      },
+      "description": "黄河“几”字弯内的沙漠，近年的治沙与光伏项目受到关注。",
+      "imageQuery": "库布齐沙漠"
+    },
+    {
+      "id": "D26",
+      "name": "古尔班通古特沙漠",
+      "nameEn": "Gurbantunggut Desert",
+      "kind": "cold",
+      "type": "冷沙漠",
+      "location": "中国 · 新疆",
+      "areaKm2": 48800,
+      "rainfallMm": 150,
+      "labelLat": 44.0,
+      "labelLon": 86.0,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              83,
+              46
+            ],
+            [
+              88,
+              46
+            ],
+            [
+              89,
+              43
+            ],
+            [
+              86,
+              41
+            ],
+            [
+              83,
+              43
+            ],
+            [
+              83,
+              46
+            ]
+          ]
+        ]
+      },
+      "description": "中国最大的固定与半固定沙漠，冬季积雪为荒漠植物提供水分。",
+      "imageQuery": "古尔班通古特沙漠"
+    },
+    {
+      "id": "D27",
+      "name": "叙利亚沙漠",
+      "nameEn": "Syrian Desert",
+      "kind": "hot",
+      "type": "热沙漠",
+      "location": "叙利亚 / 伊拉克 / 约旦 / 沙特阿拉伯",
+      "areaKm2": 500000,
+      "rainfallMm": 100,
+      "labelLat": 32.0,
+      "labelLon": 40.0,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              37,
+              35
+            ],
+            [
+              42,
+              35
+            ],
+            [
+              44,
+              31
+            ],
+            [
+              41,
+              29
+            ],
+            [
+              37,
+              30
+            ],
+            [
+              36,
+              32
+            ],
+            [
+              37,
+              35
+            ]
+          ]
+        ]
+      },
+      "description": "阿拉伯半岛北部的石质沙漠，古代商路与绿洲城市分布其间。",
+      "imageQuery": "叙利亚沙漠"
+    },
+    {
+      "id": "D28",
+      "name": "努比亚沙漠",
+      "nameEn": "Nubian Desert",
+      "kind": "hot",
+      "type": "热沙漠",
+      "location": "苏丹 / 埃及",
+      "areaKm2": 400000,
+      "rainfallMm": 25,
+      "labelLat": 21.0,
+      "labelLon": 33.0,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              30,
+              24
+            ],
+            [
+              35,
+              24
+            ],
+            [
+              37,
+              20
+            ],
+            [
+              34,
+              17
+            ],
+            [
+              30,
+              18
+            ],
+            [
+              29,
+              21
+            ],
+            [
+              30,
+              24
+            ]
+          ]
+        ]
+      },
+      "description": "尼罗河与红海之间的沙漠，岩石高原与干涸河道广布。",
+      "imageQuery": "努比亚沙漠"
+    },
+    {
+      "id": "D29",
+      "name": "拜尤达沙漠",
+      "nameEn": "Bayuda Desert",
+      "kind": "hot",
+      "type": "热沙漠",
+      "location": "苏丹",
+      "areaKm2": 35000,
+      "rainfallMm": 50,
+      "labelLat": 17.0,
+      "labelLon": 33.0,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              31,
+              19
+            ],
+            [
+              35,
+              19
+            ],
+            [
+              35,
+              16
+            ],
+            [
+              32,
+              15
+            ],
+            [
+              30,
+              17
+            ],
+            [
+              31,
+              19
+            ]
+          ]
+        ]
+      },
+      "description": "尼罗河大弯曲处的沙漠，火山岩地与季节性河谷交错。",
+      "imageQuery": "拜尤达沙漠"
+    },
+    {
+      "id": "D30",
+      "name": "查尔比沙漠",
+      "nameEn": "Chalbi Desert",
+      "kind": "hot",
+      "type": "热沙漠",
+      "location": "肯尼亚",
+      "areaKm2": 10000,
+      "rainfallMm": 150,
+      "labelLat": 2.7,
+      "labelLon": 37.5,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              36,
+              4
+            ],
+            [
+              39,
+              4
+            ],
+            [
+              39,
+              2
+            ],
+            [
+              36,
+              1.5
+            ],
+            [
+              35,
+              2.5
+            ],
+            [
+              36,
+              4
+            ]
+          ]
+        ]
+      },
+      "description": "图尔卡纳湖东侧的盐碱沙漠，地表常见盐壳与干裂泥地。",
+      "imageQuery": "查尔比沙漠"
+    },
+    {
+      "id": "D31",
+      "name": "达纳基尔沙漠",
+      "nameEn": "Danakil Desert",
+      "kind": "hot",
+      "type": "热沙漠",
+      "location": "埃塞俄比亚 / 厄立特里亚 / 吉布提",
+      "areaKm2": 136000,
+      "rainfallMm": 50,
+      "labelLat": 12.5,
+      "labelLon": 41.5,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              39,
+              15
+            ],
+            [
+              43,
+              15
+            ],
+            [
+              44,
+              12
+            ],
+            [
+              41,
+              10
+            ],
+            [
+              39,
+              12
+            ],
+            [
+              39,
+              15
+            ]
+          ]
+        ]
+      },
+      "description": "地球最热的地方之一，硫磺泉、盐湖与火山共存。",
+      "imageQuery": "达纳基尔沙漠"
+    },
+    {
+      "id": "D32",
+      "name": "大盆地沙漠",
+      "nameEn": "Great Basin Desert",
+      "kind": "cold",
+      "type": "冷沙漠",
+      "location": "美国 · 内华达 / 犹他 / 加利福尼亚 / 爱达荷",
+      "areaKm2": 492000,
+      "rainfallMm": 200,
+      "labelLat": 39.0,
+      "labelLon": -117.0,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -120,
+              42
+            ],
+            [
+              -114,
+              42
+            ],
+            [
+              -112,
+              38
+            ],
+            [
+              -115,
+              35
+            ],
+            [
+              -119,
+              37
+            ],
+            [
+              -120,
+              42
+            ]
+          ]
+        ]
+      },
+      "description": "美国最大的冷沙漠，盆地与山脉相间，冬季寒冷。",
+      "imageQuery": "大盆地沙漠"
+    },
+    {
+      "id": "D33",
+      "name": "塞丘拉沙漠",
+      "nameEn": "Sechura Desert",
+      "kind": "coastal",
+      "type": "海岸沙漠",
+      "location": "秘鲁",
+      "areaKm2": 5000,
+      "rainfallMm": 10,
+      "labelLat": -7.0,
+      "labelLon": -79.0,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -81,
+              -5
+            ],
+            [
+              -78,
+              -5
+            ],
+            [
+              -77,
+              -8
+            ],
+            [
+              -80,
+              -9
+            ],
+            [
+              -81,
+              -7
+            ],
+            [
+              -81,
+              -5
+            ]
+          ]
+        ]
+      },
+      "description": "秘鲁北部的海岸沙漠，受洪堡寒流影响，沿海多雾。",
+      "imageQuery": "塞丘拉沙漠"
+    },
+    {
+      "id": "D34",
+      "name": "蒙特沙漠",
+      "nameEn": "Monte Desert",
+      "kind": "hot",
+      "type": "热沙漠",
+      "location": "阿根廷",
+      "areaKm2": 46000,
+      "rainfallMm": 100,
+      "labelLat": -29.0,
+      "labelLon": -68.0,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -70,
+              -25
+            ],
+            [
+              -66,
+              -25
+            ],
+            [
+              -65,
+              -30
+            ],
+            [
+              -68,
+              -33
+            ],
+            [
+              -70,
+              -30
+            ],
+            [
+              -70,
+              -25
+            ]
+          ]
+        ]
+      },
+      "description": "阿根廷西北部的灌木荒漠，山间谷地与盐盆交错。",
+      "imageQuery": "蒙特沙漠"
+    }
+  ]
+}

@@ -1,0 +1,656 @@
+{
+  "title": "世界主要雨林",
+  "source": "编辑整理，参考公开地理资料（2026-12）",
+  "note": "范围与面积为简化示意值，不是精确的生态区边界。",
+  "count": 13,
+  "items": [
+    {
+      "id": "R01",
+      "name": "亚马孙雨林",
+      "nameEn": "Amazon Rainforest",
+      "type": "热带雨林",
+      "location": "巴西 / 秘鲁 / 哥伦比亚 / 委内瑞拉 / 玻利维亚 / 厄瓜多尔",
+      "areaKm2": 5500000,
+      "climate": "热带雨林气候，全年高温多雨",
+      "labelLat": -4.0,
+      "labelLon": -62.0,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -73,
+              -10
+            ],
+            [
+              -70,
+              2
+            ],
+            [
+              -60,
+              5
+            ],
+            [
+              -50,
+              0
+            ],
+            [
+              -48,
+              -8
+            ],
+            [
+              -55,
+              -14
+            ],
+            [
+              -65,
+              -15
+            ],
+            [
+              -73,
+              -13
+            ],
+            [
+              -73,
+              -10
+            ]
+          ]
+        ]
+      },
+      "description": "世界最大的热带雨林，被称为“地球之肺”，拥有极高的物种多样性。",
+      "imageQuery": "亚马孙雨林"
+    },
+    {
+      "id": "R02",
+      "name": "刚果雨林",
+      "nameEn": "Congo Rainforest",
+      "type": "热带雨林",
+      "location": "刚果（金） / 刚果（布） / 加蓬 / 喀麦隆 / 中非",
+      "areaKm2": 1780000,
+      "climate": "热带雨林气候，湿热多雨",
+      "labelLat": -2.0,
+      "labelLon": 22.0,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              12,
+              -5
+            ],
+            [
+              18,
+              -3
+            ],
+            [
+              25,
+              0
+            ],
+            [
+              29,
+              -3
+            ],
+            [
+              28,
+              -8
+            ],
+            [
+              22,
+              -12
+            ],
+            [
+              15,
+              -10
+            ],
+            [
+              12,
+              -5
+            ]
+          ]
+        ]
+      },
+      "description": "非洲最大的热带雨林，刚果河及其支流滋养了广阔的雨林与泥炭沼泽。",
+      "imageQuery": "刚果雨林"
+    },
+    {
+      "id": "R03",
+      "name": "东南亚雨林",
+      "nameEn": "Southeast Asian Rainforest",
+      "type": "热带雨林",
+      "location": "泰国 / 马来西亚 / 印度尼西亚 / 越南 / 老挝 / 柬埔寨",
+      "areaKm2": 2000000,
+      "climate": "热带季风与雨林气候",
+      "labelLat": 5.0,
+      "labelLon": 110.0,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              95,
+              22
+            ],
+            [
+              105,
+              22
+            ],
+            [
+              115,
+              15
+            ],
+            [
+              125,
+              8
+            ],
+            [
+              130,
+              0
+            ],
+            [
+              120,
+              -5
+            ],
+            [
+              110,
+              0
+            ],
+            [
+              100,
+              8
+            ],
+            [
+              95,
+              22
+            ]
+          ]
+        ]
+      },
+      "description": "覆盖中南半岛与马来群岛的热带雨林，龙脑香科树木与红毛猩猩是代表。",
+      "imageQuery": "东南亚雨林"
+    },
+    {
+      "id": "R04",
+      "name": "婆罗洲雨林",
+      "nameEn": "Borneo Rainforest",
+      "type": "热带雨林",
+      "location": "印度尼西亚 / 马来西亚 / 文莱",
+      "areaKm2": 743000,
+      "climate": "热带雨林气候，全年高温高湿",
+      "labelLat": 1.0,
+      "labelLon": 114.0,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              109,
+              7
+            ],
+            [
+              117,
+              7
+            ],
+            [
+              119,
+              1
+            ],
+            [
+              117,
+              -4
+            ],
+            [
+              111,
+              -4
+            ],
+            [
+              109,
+              0
+            ],
+            [
+              109,
+              7
+            ]
+          ]
+        ]
+      },
+      "description": "世界最古老的热带雨林之一，以红毛猩猩、长鼻猴与大王花闻名。",
+      "imageQuery": "婆罗洲雨林"
+    },
+    {
+      "id": "R05",
+      "name": "苏门答腊雨林",
+      "nameEn": "Sumatran Rainforest",
+      "type": "热带雨林",
+      "location": "印度尼西亚 · 苏门答腊",
+      "areaKm2": 250000,
+      "climate": "热带雨林气候",
+      "labelLat": -1.0,
+      "labelLon": 99.0,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              95,
+              5
+            ],
+            [
+              100,
+              5
+            ],
+            [
+              103,
+              0
+            ],
+            [
+              102,
+              -5
+            ],
+            [
+              97,
+              -5
+            ],
+            [
+              95,
+              0
+            ],
+            [
+              95,
+              5
+            ]
+          ]
+        ]
+      },
+      "description": "苏门答腊岛西部的热带雨林，苏门答腊虎、犀牛与猩猩的栖息地。",
+      "imageQuery": "苏门答腊雨林"
+    },
+    {
+      "id": "R06",
+      "name": "新几内亚雨林",
+      "nameEn": "New Guinea Rainforest",
+      "type": "热带雨林",
+      "location": "巴布亚新几内亚 / 印度尼西亚",
+      "areaKm2": 288000,
+      "climate": "热带雨林气候，山地垂直带明显",
+      "labelLat": -5.0,
+      "labelLon": 140.0,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              131,
+              -1
+            ],
+            [
+              141,
+              -2
+            ],
+            [
+              147,
+              -6
+            ],
+            [
+              150,
+              -10
+            ],
+            [
+              143,
+              -9
+            ],
+            [
+              136,
+              -5
+            ],
+            [
+              131,
+              -3
+            ],
+            [
+              131,
+              -1
+            ]
+          ]
+        ]
+      },
+      "description": "世界第三大热带雨林，包含大量特有鸟类、蛙类与有袋动物。",
+      "imageQuery": "新几内亚雨林"
+    },
+    {
+      "id": "R07",
+      "name": "大西洋沿岸雨林",
+      "nameEn": "Atlantic Forest",
+      "type": "热带雨林",
+      "location": "巴西 / 阿根廷 / 巴拉圭",
+      "areaKm2": 1000000,
+      "climate": "热带与亚热带湿润气候",
+      "labelLat": -15.0,
+      "labelLon": -42.0,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -45,
+              -5
+            ],
+            [
+              -38,
+              -5
+            ],
+            [
+              -35,
+              -15
+            ],
+            [
+              -40,
+              -25
+            ],
+            [
+              -48,
+              -28
+            ],
+            [
+              -52,
+              -20
+            ],
+            [
+              -50,
+              -10
+            ],
+            [
+              -45,
+              -5
+            ]
+          ]
+        ]
+      },
+      "description": "巴西东海岸的雨林，因城市扩张与农业开垦而高度破碎化。",
+      "imageQuery": "大西洋沿岸雨林"
+    },
+    {
+      "id": "R08",
+      "name": "马达加斯加雨林",
+      "nameEn": "Madagascar Rainforest",
+      "type": "热带雨林",
+      "location": "马达加斯加",
+      "areaKm2": 150000,
+      "climate": "热带雨林与季风气候",
+      "labelLat": -19.0,
+      "labelLon": 48.0,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              48,
+              -13
+            ],
+            [
+              50,
+              -14
+            ],
+            [
+              50,
+              -20
+            ],
+            [
+              47,
+              -25
+            ],
+            [
+              45,
+              -22
+            ],
+            [
+              45,
+              -16
+            ],
+            [
+              48,
+              -13
+            ]
+          ]
+        ]
+      },
+      "description": "马达加斯加东部的湿润雨林，狐猴、变色龙等特有物种比例极高。",
+      "imageQuery": "马达加斯加雨林"
+    },
+    {
+      "id": "R09",
+      "name": "昆士兰雨林",
+      "nameEn": "Queensland Rainforest",
+      "type": "热带雨林",
+      "location": "澳大利亚 · 昆士兰",
+      "areaKm2": 20000,
+      "climate": "热带雨林气候，受海洋调节",
+      "labelLat": -17.0,
+      "labelLon": 146.0,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              145,
+              -15
+            ],
+            [
+              147,
+              -16
+            ],
+            [
+              147,
+              -19
+            ],
+            [
+              145,
+              -19
+            ],
+            [
+              145,
+              -15
+            ]
+          ]
+        ]
+      },
+      "description": "澳大利亚东北部的热带雨林，是世界上最古老的热带雨林之一。",
+      "imageQuery": "昆士兰雨林"
+    },
+    {
+      "id": "R10",
+      "name": "中美洲雨林",
+      "nameEn": "Central American Rainforest",
+      "type": "热带雨林",
+      "location": "墨西哥 / 危地马拉 / 伯利兹 / 洪都拉斯 / 哥斯达黎加 / 巴拿马",
+      "areaKm2": 500000,
+      "climate": "热带雨林气候，干湿季分明",
+      "labelLat": 11.0,
+      "labelLon": -85.0,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -92,
+              18
+            ],
+            [
+              -83,
+              18
+            ],
+            [
+              -77,
+              8
+            ],
+            [
+              -80,
+              5
+            ],
+            [
+              -88,
+              8
+            ],
+            [
+              -92,
+              13
+            ],
+            [
+              -92,
+              18
+            ]
+          ]
+        ]
+      },
+      "description": "连接南北美洲的雨林走廊，玛雅文明遗址与丰富生物多样性并存。",
+      "imageQuery": "中美洲雨林"
+    },
+    {
+      "id": "R11",
+      "name": "西非雨林",
+      "nameEn": "West African Rainforest",
+      "type": "热带雨林",
+      "location": "尼日利亚 / 加纳 / 科特迪瓦 / 利比里亚 / 塞拉利昂",
+      "areaKm2": 700000,
+      "climate": "热带雨林气候，湿度高",
+      "labelLat": 5.0,
+      "labelLon": -4.0,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -13,
+              8
+            ],
+            [
+              -5,
+              8
+            ],
+            [
+              3,
+              8
+            ],
+            [
+              8,
+              5
+            ],
+            [
+              3,
+              3
+            ],
+            [
+              -5,
+              4
+            ],
+            [
+              -12,
+              5
+            ],
+            [
+              -13,
+              8
+            ]
+          ]
+        ]
+      },
+      "description": "西非沿海的雨林带，曾连成一片，如今被农业与城市分割成碎片。",
+      "imageQuery": "西非雨林"
+    },
+    {
+      "id": "R12",
+      "name": "太平洋西北温带雨林",
+      "nameEn": "Pacific Northwest Temperate Rainforest",
+      "type": "温带雨林",
+      "location": "美国 / 加拿大",
+      "areaKm2": 100000,
+      "climate": "温带海洋性气候，年降水丰富",
+      "labelLat": 49.0,
+      "labelLon": -127.0,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -135,
+              58
+            ],
+            [
+              -128,
+              58
+            ],
+            [
+              -122,
+              48
+            ],
+            [
+              -124,
+              42
+            ],
+            [
+              -130,
+              48
+            ],
+            [
+              -135,
+              53
+            ],
+            [
+              -135,
+              58
+            ]
+          ]
+        ]
+      },
+      "description": "北美太平洋沿岸的温带雨林，以花旗松、雪松与苔藓景观著称。",
+      "imageQuery": "太平洋西北温带雨林"
+    },
+    {
+      "id": "R13",
+      "name": "瓦尔迪维亚温带雨林",
+      "nameEn": "Valdivian Temperate Rainforest",
+      "type": "温带雨林",
+      "location": "智利 / 阿根廷",
+      "areaKm2": 50000,
+      "climate": "温带海洋性气候，多雨湿润",
+      "labelLat": -42.0,
+      "labelLon": -75.0,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -75,
+              -38
+            ],
+            [
+              -72,
+              -40
+            ],
+            [
+              -73,
+              -45
+            ],
+            [
+              -75,
+              -47
+            ],
+            [
+              -77,
+              -43
+            ],
+            [
+              -76,
+              -39
+            ],
+            [
+              -75,
+              -38
+            ]
+          ]
+        ]
+      },
+      "description": "南美洲西海岸的温带雨林，以智利柏与蕨类植物闻名。",
+      "imageQuery": "瓦尔迪维亚温带雨林"
+    }
+  ]
+}

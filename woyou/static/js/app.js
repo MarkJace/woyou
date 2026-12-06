@@ -1,12 +1,13 @@
 // 修改前端模块时同步更新这里和下面 import 的 ?v=，避免新旧模块混用。
-import { WoyouMap } from "./map.js?v=20261206";
-import { WeatherOverlays } from "./overlays.js?v=20261206";
-import { BookmarksPanel } from "./bookmarks.js?v=20261206";
-import { CompareView } from "./compare.js?v=20261206";
-import { HealthPanel } from "./health.js?v=20261206";
-import { MeasureTool } from "./measure.js?v=20261206";
-import { YearTimeline } from "./imagery.js?v=20261206";
-import { PrefetchScheduler } from "./prefetch.js?v=20261206";
+import { WoyouMap } from "./map.js?v=0.10.2";
+import { WeatherOverlays } from "./overlays.js?v=0.10.2";
+import { BookmarksPanel } from "./bookmarks.js?v=0.10.2";
+import { CompareView } from "./compare.js?v=0.10.2";
+import { HealthPanel } from "./health.js?v=0.10.2";
+import { MeasureTool } from "./measure.js?v=0.10.2";
+import { YearTimeline } from "./imagery.js?v=0.10.2";
+import { PrefetchScheduler } from "./prefetch.js?v=0.10.2";
+import { AREA_IDS, AREA_LAYERS } from "./areas.js?v=0.10.2";
 
 const bootAt = performance.now();
 
@@ -111,6 +112,7 @@ const state = {
   mountainsLoading: null,
   mountainsRequest: 0,
   mountainError: "",
+  areas: {},
   wonderId: null,
   wonderRequestId: 0,
   measure: null,
@@ -143,6 +145,17 @@ const state = {
 /* ------------------------------------------------------------------ */
 /* 图标                                                                */
 /* ------------------------------------------------------------------ */
+for (const id of AREA_IDS) {
+  state.areas[id] = {
+    items: [],
+    visible: store.get(id, false),
+    loaded: false,
+    loading: null,
+    request: 0,
+    error: "",
+  };
+}
+
 const COLORS = {
   sun: "#f6a821",
   cloud: "#f3f8ff",
@@ -323,6 +336,7 @@ async function init() {
   initVolcanoes();
   initLakes();
   initMountains();
+  initAreas();
   initWonders();
   if (state.composite && state.baseExtras.size) applyComposite();
   state.overlays = new WeatherOverlays(state.map.map, {
@@ -862,6 +876,117 @@ function openMountain(mountain) {
   });
 }
 
+async function initAreas() {
+  for (const id of AREA_IDS) {
+    if (state.areas[id].visible) await ensureArea(id);
+  }
+}
+
+function areaGeoJSON(items) {
+  return {
+    type: "FeatureCollection",
+    features: items
+      .filter((item) => item.geometry && item.geometry.coordinates)
+      .map((item) => ({
+        type: "Feature",
+        geometry: item.geometry,
+        properties: { id: item.id, name: item.name, type: item.type },
+      })),
+  };
+}
+
+async function ensureArea(id) {
+  const layer = AREA_LAYERS[id];
+  const area = state.areas[id];
+  if (area.loaded) return true;
+  if (!area.loading) {
+    area.loading = (async () => {
+      if (typeof state.map.loadNaturePolygons !== "function") {
+        throw new Error("地图模块仍是旧版本（map.js 缺少自然地理面图层），请强制刷新页面");
+      }
+      area.error = "";
+      const data = await getJSON(layer.file);
+      area.items = Array.isArray(data.items) ? data.items : [];
+      for (const el of $$(`[${layer.countAttr}]`)) {
+        el.textContent = `${area.items.length} 个`;
+      }
+      await state.map.loadNaturePolygons({
+        id,
+        data: areaGeoJSON(area.items),
+        fillColor: layer.fillColor,
+        lineColor: layer.lineColor,
+        labelColor: layer.labelColor,
+        onClick: (props) => openAreaById(id, props.id),
+      });
+      area.loaded = true;
+      state.map.setNaturePolygonVisible(id, area.visible);
+      return true;
+    })()
+      .catch((error) => {
+        area.error = error?.message || String(error);
+        console.error(`${layer.noun}数据加载失败：`, error);
+        return false;
+      })
+      .finally(() => {
+        area.loading = null;
+      });
+  }
+  return area.loading;
+}
+
+async function setArea(id, enabled) {
+  const layer = AREA_LAYERS[id];
+  const area = state.areas[id];
+  const request = ++area.request;
+  if (enabled) {
+    const loaded = await ensureArea(id);
+    if (request !== area.request) return;
+    if (!loaded) {
+      toast(`${layer.noun}数据加载失败：${area.error || "请稍后重试"}`);
+      enabled = false;
+    }
+  }
+  if (request !== area.request) return;
+  area.visible = enabled;
+  store.set(id, enabled);
+  for (const toggle of [$(`${id}-toggle`), $(`nature-${id}-toggle`)]) {
+    if (toggle) toggle.checked = enabled;
+  }
+  state.map.setNaturePolygonVisible(id, enabled);
+  if (!enabled && state.wonderId?.startsWith(`${id}-`)) hideWonder();
+  syncToolbar();
+  updateAttribution();
+  syncUrl();
+}
+
+function openAreaById(id, itemId) {
+  const area = state.areas[id];
+  const item = area.items.find((entry) => entry.id === itemId);
+  if (item) openArea(id, item);
+}
+
+function openArea(id, item) {
+  const layer = AREA_LAYERS[id];
+  openWonder({
+    id: `${id}-${item.id}`,
+    name: item.name,
+    nameEn: item.nameEn || "",
+    category: "natural",
+    categoryLabel: "自然地理",
+    groupLabel: layer.badge,
+    type: item.type,
+    location: item.location,
+    description: item.description,
+    subtitle: [item.type, item.location].filter(Boolean).join(" · "),
+    kicker: layer.kicker,
+    badge: layer.badge,
+    mark: layer.mark,
+    facts: [...layer.facts(item), ["坐标", formatCoords(item.labelLat, item.labelLon)]],
+    sourceText: layer.sourceText,
+    imageQuery: item.imageQuery || item.name,
+  });
+}
+
 function initNatureUI() {
   const button = $("nature-btn");
   if (!button) return;
@@ -893,6 +1018,15 @@ function initNatureUI() {
       void setMountains(toggle.checked);
     });
   }
+  for (const id of AREA_IDS) {
+    const toggles = [$(`${id}-toggle`), $(`nature-${id}-toggle`)].filter(Boolean);
+    for (const toggle of toggles) {
+      toggle.checked = state.areas[id].visible;
+      toggle.addEventListener("change", () => {
+        void setArea(id, toggle.checked);
+      });
+    }
+  }
   button.addEventListener("click", () => {
     if ($("nature-panel").classList.contains("hidden")) openNaturePanel();
     else closeNaturePanel();
@@ -903,6 +1037,9 @@ function initNatureUI() {
     state.map.setVolcanoesVisible(state.volcanoesVisible);
     state.map.setNatureVisible?.("lakes", state.lakesVisible);
     state.map.setNatureVisible?.("mountains", state.mountainsVisible);
+    for (const id of AREA_IDS) {
+      state.map.setNaturePolygonVisible?.(id, state.areas[id].visible);
+    }
   });
 }
 
@@ -1432,6 +1569,10 @@ function syncUrl() {
   else url.searchParams.delete("lakes");
   if (state.mountainsVisible) url.searchParams.set("mountains", "1");
   else url.searchParams.delete("mountains");
+  for (const id of AREA_IDS) {
+    if (state.areas[id].visible) url.searchParams.set(id, "1");
+    else url.searchParams.delete(id);
+  }
   const layers = activeLayers();
   if (layers.length) url.searchParams.set("layer", layers.join(","));
   else url.searchParams.delete("layer");
@@ -1550,6 +1691,14 @@ function applyDeepLink() {
     state.mountainsVisible = true;
     $("mountains-toggle").checked = true;
     void setMountains(true);
+  }
+  for (const id of AREA_IDS) {
+    if (new URLSearchParams(window.location.search).get(id) === "1") {
+      state.areas[id].visible = true;
+      const toggle = $(`${id}-toggle`);
+      if (toggle) toggle.checked = true;
+      void setArea(id, true);
+    }
   }
   if (new URLSearchParams(window.location.search).get("elevation") === "1") {
     state.elevation = true;
@@ -1787,7 +1936,11 @@ function syncToolbar() {
   $("weather-inspect-btn").classList.toggle("active", state.weatherInspect);
   $("nature-btn").classList.toggle(
     "active",
-    state.rivers || state.volcanoesVisible || state.lakesVisible || state.mountainsVisible
+    state.rivers ||
+      state.volcanoesVisible ||
+      state.lakesVisible ||
+      state.mountainsVisible ||
+      AREA_IDS.some((id) => state.areas[id].visible)
   );
   $("wonders-btn").classList.toggle("active", state.wondersVisible);
   $$(".layer-tool").forEach((button) => {
@@ -2093,6 +2246,9 @@ function updateAttribution() {
   }
   if (state.mountainsVisible) {
     parts.push("全球主要山峰与山脉清单（编辑整理）");
+  }
+  for (const id of AREA_IDS) {
+    if (state.areas[id].visible) parts.push(AREA_LAYERS[id].sourceText.replace(/^数据：/, ""));
   }
   for (const id of state.weatherActive) {
     if (id === "radar") {

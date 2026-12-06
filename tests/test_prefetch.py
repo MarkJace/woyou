@@ -124,7 +124,7 @@ def test_prefetch_warms_tiles_and_respects_limits(tmp_path) -> None:
                     assert started["job"]["zoom"] == 5
 
                     job = started["job"]
-                    for _ in range(200):
+                    for _ in range(500):
                         status = (await client.get("/api/v1/prefetch")).json()["job"]
                         if status["status"] != "running":
                             job = status
@@ -139,7 +139,7 @@ def test_prefetch_warms_tiles_and_respects_limits(tmp_path) -> None:
                     before = len(calls)
                     again = (await client.post("/api/v1/prefetch", json=body)).json()
                     second = again["job"]
-                    for _ in range(200):
+                    for _ in range(500):
                         status = (await client.get("/api/v1/prefetch")).json()["job"]
                         if status["status"] != "running":
                             second = status

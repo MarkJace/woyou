@@ -8,5 +8,5 @@ import tempfile
 # 初始化前设置，SQLITE_TMPDIR 才会生效。
 os.environ.setdefault("SQLITE_TMPDIR", tempfile.gettempdir())
 
-__version__ = "0.10.0"
+__version__ = "0.10.2"
 __app_name__ = "卧游"

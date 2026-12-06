@@ -21,6 +21,11 @@ MAX_RIVERS = 6 * 1024 * KIB
 MAX_VOLCANOES = 64 * KIB
 MAX_LAKES = 32 * KIB
 MAX_MOUNTAINS = 64 * KIB
+MAX_BASINS = 64 * KIB
+MAX_DESERTS = 64 * KIB
+MAX_RAINFORESTS = 32 * KIB
+MAX_GRASSLANDS = 32 * KIB
+MAX_PERMAFROST = 32 * KIB
 
 
 def _shell_bytes() -> tuple[int, int, int]:
@@ -73,6 +78,11 @@ def test_static_assets_stay_within_budget() -> None:
         ("volcanoes.json", MAX_VOLCANOES),
         ("lakes.json", MAX_LAKES),
         ("mountains.json", MAX_MOUNTAINS),
+        ("basins.json", MAX_BASINS),
+        ("deserts.json", MAX_DESERTS),
+        ("rainforests.json", MAX_RAINFORESTS),
+        ("grasslands.json", MAX_GRASSLANDS),
+        ("permafrost.json", MAX_PERMAFROST),
     ):
         size = (STATIC / "data" / name).stat().st_size
         assert size <= limit, (

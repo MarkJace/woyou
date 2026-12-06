@@ -1,0 +1,872 @@
+{
+  "title": "世界主要草原",
+  "source": "编辑整理，参考公开地理资料（2026-12）",
+  "note": "范围与面积为简化示意值，草原与荒漠、农田之间存在渐变带。",
+  "count": 18,
+  "items": [
+    {
+      "id": "G01",
+      "name": "欧亚草原",
+      "nameEn": "Eurasian Steppe",
+      "type": "温带草原",
+      "location": "俄罗斯 / 哈萨克斯坦 / 乌克兰 / 蒙古 / 中国",
+      "areaKm2": 8000000,
+      "climate": "温带大陆性气候，冬季寒冷、夏季干燥",
+      "labelLat": 50.0,
+      "labelLon": 75.0,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              25,
+              55
+            ],
+            [
+              50,
+              57
+            ],
+            [
+              80,
+              55
+            ],
+            [
+              110,
+              50
+            ],
+            [
+              120,
+              45
+            ],
+            [
+              105,
+              42
+            ],
+            [
+              75,
+              45
+            ],
+            [
+              45,
+              47
+            ],
+            [
+              28,
+              50
+            ],
+            [
+              25,
+              55
+            ]
+          ]
+        ]
+      },
+      "description": "横贯欧亚大陆的草原带，黑土与牧草资源丰富，是重要的农业与畜牧区。",
+      "imageQuery": "欧亚草原"
+    },
+    {
+      "id": "G02",
+      "name": "北美大草原",
+      "nameEn": "North American Prairie",
+      "type": "温带草原",
+      "location": "美国 / 加拿大",
+      "areaKm2": 1500000,
+      "climate": "温带大陆性气候，降水自东向西递减",
+      "labelLat": 42.0,
+      "labelLon": -98.0,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -105,
+              52
+            ],
+            [
+              -95,
+              52
+            ],
+            [
+              -88,
+              45
+            ],
+            [
+              -90,
+              35
+            ],
+            [
+              -100,
+              32
+            ],
+            [
+              -105,
+              40
+            ],
+            [
+              -105,
+              52
+            ]
+          ]
+        ]
+      },
+      "description": "北美中部的草原，曾覆盖广阔的高草与混合草原，现多为农田。",
+      "imageQuery": "北美大草原"
+    },
+    {
+      "id": "G03",
+      "name": "南美潘帕斯",
+      "nameEn": "Pampas",
+      "type": "温带草原",
+      "location": "阿根廷 / 乌拉圭 / 巴西",
+      "areaKm2": 750000,
+      "climate": "温带湿润气候，四季分明",
+      "labelLat": -35.0,
+      "labelLon": -60.0,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -64,
+              -30
+            ],
+            [
+              -58,
+              -30
+            ],
+            [
+              -55,
+              -38
+            ],
+            [
+              -62,
+              -40
+            ],
+            [
+              -66,
+              -36
+            ],
+            [
+              -64,
+              -30
+            ]
+          ]
+        ]
+      },
+      "description": "南美洲富饶的温带草原，土壤肥沃，是阿根廷农业与畜牧业的核心。",
+      "imageQuery": "南美潘帕斯"
+    },
+    {
+      "id": "G04",
+      "name": "非洲稀树草原",
+      "nameEn": "African Savanna",
+      "type": "热带稀树草原",
+      "location": "肯尼亚 / 坦桑尼亚 / 赞比亚 / 津巴布韦 / 南非 / 博茨瓦纳",
+      "areaKm2": 5000000,
+      "climate": "热带干湿季气候，干季明显",
+      "labelLat": -5.0,
+      "labelLon": 25.0,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              10,
+              15
+            ],
+            [
+              30,
+              15
+            ],
+            [
+              40,
+              5
+            ],
+            [
+              38,
+              -10
+            ],
+            [
+              25,
+              -15
+            ],
+            [
+              15,
+              -10
+            ],
+            [
+              8,
+              0
+            ],
+            [
+              10,
+              15
+            ]
+          ]
+        ]
+      },
+      "description": "非洲最具代表性的稀树草原，角马、斑马与狮子等大型动物随季节迁徙。",
+      "imageQuery": "非洲稀树草原"
+    },
+    {
+      "id": "G05",
+      "name": "萨赫勒草原",
+      "nameEn": "Sahel",
+      "type": "半干旱草原",
+      "location": "塞内加尔 / 马里 / 布基纳法索 / 尼日尔 / 乍得 / 苏丹",
+      "areaKm2": 3000000,
+      "climate": "半干旱热带气候，降水变率大",
+      "labelLat": 12.0,
+      "labelLon": 10.0,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -17,
+              15
+            ],
+            [
+              0,
+              16
+            ],
+            [
+              20,
+              15
+            ],
+            [
+              30,
+              12
+            ],
+            [
+              25,
+              8
+            ],
+            [
+              10,
+              8
+            ],
+            [
+              -5,
+              10
+            ],
+            [
+              -17,
+              15
+            ]
+          ]
+        ]
+      },
+      "description": "撒哈拉南缘的过渡草原带，干旱、放牧与土地退化问题突出。",
+      "imageQuery": "萨赫勒草原"
+    },
+    {
+      "id": "G06",
+      "name": "东非稀树草原",
+      "nameEn": "East African Savanna",
+      "type": "热带稀树草原",
+      "location": "肯尼亚 / 坦桑尼亚",
+      "areaKm2": 1500000,
+      "climate": "热带干湿季气候",
+      "labelLat": -5.0,
+      "labelLon": 35.0,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              30,
+              -1
+            ],
+            [
+              38,
+              -1
+            ],
+            [
+              42,
+              -8
+            ],
+            [
+              38,
+              -12
+            ],
+            [
+              32,
+              -10
+            ],
+            [
+              29,
+              -5
+            ],
+            [
+              30,
+              -1
+            ]
+          ]
+        ]
+      },
+      "description": "塞伦盖蒂—马赛马拉生态系统所在，以角马大迁徙闻名。",
+      "imageQuery": "东非稀树草原"
+    },
+    {
+      "id": "G07",
+      "name": "澳大利亚稀树草原",
+      "nameEn": "Australian Savanna",
+      "type": "热带稀树草原",
+      "location": "澳大利亚 · 北领地 / 昆士兰 / 西澳",
+      "areaKm2": 2000000,
+      "climate": "热带干湿季气候，雨季集中",
+      "labelLat": -20.0,
+      "labelLon": 135.0,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              120,
+              -15
+            ],
+            [
+              135,
+              -12
+            ],
+            [
+              145,
+              -15
+            ],
+            [
+              150,
+              -25
+            ],
+            [
+              145,
+              -30
+            ],
+            [
+              130,
+              -25
+            ],
+            [
+              122,
+              -20
+            ],
+            [
+              120,
+              -15
+            ]
+          ]
+        ]
+      },
+      "description": "澳大利亚北部的稀树草原，桉树与金合欢构成开阔林地。",
+      "imageQuery": "澳大利亚稀树草原"
+    },
+    {
+      "id": "G08",
+      "name": "蒙古草原",
+      "nameEn": "Mongolian Steppe",
+      "type": "温带草原",
+      "location": "蒙古 / 中国 · 内蒙古",
+      "areaKm2": 1500000,
+      "climate": "温带大陆性气候，冬季严寒",
+      "labelLat": 47.0,
+      "labelLon": 103.0,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              88,
+              50
+            ],
+            [
+              100,
+              50
+            ],
+            [
+              112,
+              48
+            ],
+            [
+              118,
+              45
+            ],
+            [
+              110,
+              42
+            ],
+            [
+              95,
+              44
+            ],
+            [
+              88,
+              46
+            ],
+            [
+              88,
+              50
+            ]
+          ]
+        ]
+      },
+      "description": "蒙古高原的草原，游牧文化与传统畜牧业的核心区域。",
+      "imageQuery": "蒙古草原"
+    },
+    {
+      "id": "G09",
+      "name": "青藏高寒草原",
+      "nameEn": "Tibetan Alpine Steppe",
+      "type": "高寒草原",
+      "location": "中国 · 西藏 / 青海",
+      "areaKm2": 1500000,
+      "climate": "高原高寒气候，空气稀薄",
+      "labelLat": 33.0,
+      "labelLon": 91.0,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              80,
+              36
+            ],
+            [
+              90,
+              37
+            ],
+            [
+              100,
+              36
+            ],
+            [
+              102,
+              32
+            ],
+            [
+              95,
+              29
+            ],
+            [
+              85,
+              30
+            ],
+            [
+              80,
+              33
+            ],
+            [
+              80,
+              36
+            ]
+          ]
+        ]
+      },
+      "description": "青藏高原的高寒草原，以紫花针茅、嵩草与牦牛、藏羚羊为代表。",
+      "imageQuery": "青藏高寒草原"
+    },
+    {
+      "id": "G10",
+      "name": "南非高草原",
+      "nameEn": "Highveld",
+      "type": "温带草原",
+      "location": "南非 / 莱索托",
+      "areaKm2": 400000,
+      "climate": "亚热带高原气候，夏季多雨",
+      "labelLat": -28.0,
+      "labelLon": 27.0,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              24,
+              -25
+            ],
+            [
+              30,
+              -25
+            ],
+            [
+              31,
+              -30
+            ],
+            [
+              26,
+              -33
+            ],
+            [
+              22,
+              -30
+            ],
+            [
+              24,
+              -25
+            ]
+          ]
+        ]
+      },
+      "description": "南非内陆高原的草原，约翰内斯堡与比勒陀利亚位于其北部。",
+      "imageQuery": "南非高草原"
+    },
+    {
+      "id": "G11",
+      "name": "巴塔哥尼亚草原",
+      "nameEn": "Patagonian Steppe",
+      "type": "温带草原",
+      "location": "阿根廷 / 智利",
+      "areaKm2": 500000,
+      "climate": "温带干旱气候，强劲西风",
+      "labelLat": -44.0,
+      "labelLon": -68.0,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -71,
+              -40
+            ],
+            [
+              -65,
+              -40
+            ],
+            [
+              -64,
+              -47
+            ],
+            [
+              -69,
+              -50
+            ],
+            [
+              -72,
+              -46
+            ],
+            [
+              -71,
+              -40
+            ]
+          ]
+        ]
+      },
+      "description": "南美洲南部的干旱草原，灌木与耐旱禾草适应强风与低温。",
+      "imageQuery": "巴塔哥尼亚草原"
+    },
+    {
+      "id": "G12",
+      "name": "潘诺尼亚草原",
+      "nameEn": "Pannonian Steppe",
+      "type": "温带草原",
+      "location": "匈牙利 / 罗马尼亚 / 塞尔维亚",
+      "areaKm2": 100000,
+      "climate": "温带大陆性气候",
+      "labelLat": 46.0,
+      "labelLon": 20.0,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              16,
+              48
+            ],
+            [
+              22,
+              48
+            ],
+            [
+              24,
+              45
+            ],
+            [
+              20,
+              44
+            ],
+            [
+              16,
+              46
+            ],
+            [
+              16,
+              48
+            ]
+          ]
+        ]
+      },
+      "description": "中欧潘诺尼亚盆地的草原遗存，匈牙利霍托巴吉国家公园是代表。",
+      "imageQuery": "潘诺尼亚草原"
+    },
+    {
+      "id": "G13",
+      "name": "安第斯高山草原",
+      "nameEn": "Andean Puna",
+      "type": "高寒草原",
+      "location": "秘鲁 / 玻利维亚 / 智利 / 阿根廷",
+      "areaKm2": 500000,
+      "climate": "高山干旱气候，昼夜温差大",
+      "labelLat": -21.0,
+      "labelLon": -70.0,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -75,
+              -15
+            ],
+            [
+              -68,
+              -15
+            ],
+            [
+              -66,
+              -25
+            ],
+            [
+              -70,
+              -28
+            ],
+            [
+              -75,
+              -23
+            ],
+            [
+              -75,
+              -15
+            ]
+          ]
+        ]
+      },
+      "description": "安第斯山脉高处的高寒草原，以小羊驼、火烈鸟与耐寒禾草闻名。",
+      "imageQuery": "安第斯高山草原"
+    },
+    {
+      "id": "G14",
+      "name": "印度河-恒河平原草原",
+      "nameEn": "Indo-Gangetic Grassland",
+      "type": "洪泛草原",
+      "location": "印度 / 巴基斯坦 / 尼泊尔 / 孟加拉国",
+      "areaKm2": 700000,
+      "climate": "热带季风气候，干湿季分明",
+      "labelLat": 26.0,
+      "labelLon": 80.0,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              70,
+              30
+            ],
+            [
+              80,
+              30
+            ],
+            [
+              88,
+              27
+            ],
+            [
+              90,
+              23
+            ],
+            [
+              80,
+              22
+            ],
+            [
+              72,
+              25
+            ],
+            [
+              70,
+              30
+            ]
+          ]
+        ]
+      },
+      "description": "南亚人口最密集的平原草原，如今大部分已开垦为农田。",
+      "imageQuery": "印度河-恒河平原草原"
+    },
+    {
+      "id": "G15",
+      "name": "坎特伯雷草原",
+      "nameEn": "Canterbury Grassland",
+      "type": "温带草原",
+      "location": "新西兰 · 南岛",
+      "areaKm2": 50000,
+      "climate": "温带海洋性气候，西风带控制",
+      "labelLat": -44.5,
+      "labelLon": 172.0,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              170,
+              -43
+            ],
+            [
+              174,
+              -43
+            ],
+            [
+              174,
+              -46
+            ],
+            [
+              170,
+              -46
+            ],
+            [
+              170,
+              -43
+            ]
+          ]
+        ]
+      },
+      "description": "新西兰南岛的草原与高山牧场，以绵羊放牧闻名。",
+      "imageQuery": "坎特伯雷草原"
+    },
+    {
+      "id": "G16",
+      "name": "西伯利亚森林草原",
+      "nameEn": "Siberian Forest-Steppe",
+      "type": "森林草原",
+      "location": "俄罗斯 / 哈萨克斯坦",
+      "areaKm2": 2000000,
+      "climate": "温带大陆性气候，冬季漫长",
+      "labelLat": 52.0,
+      "labelLon": 85.0,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              60,
+              58
+            ],
+            [
+              80,
+              58
+            ],
+            [
+              100,
+              55
+            ],
+            [
+              115,
+              52
+            ],
+            [
+              100,
+              48
+            ],
+            [
+              80,
+              50
+            ],
+            [
+              65,
+              52
+            ],
+            [
+              60,
+              58
+            ]
+          ]
+        ]
+      },
+      "description": "西西伯利亚与哈萨克北部的森林草原过渡带，黑土与湿地交错。",
+      "imageQuery": "西伯利亚森林草原"
+    },
+    {
+      "id": "G17",
+      "name": "北美高草草原",
+      "nameEn": "Tallgrass Prairie",
+      "type": "温带草原",
+      "location": "美国 / 加拿大",
+      "areaKm2": 600000,
+      "climate": "温带湿润气候",
+      "labelLat": 42.0,
+      "labelLon": -96.0,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -100,
+              49
+            ],
+            [
+              -93,
+              49
+            ],
+            [
+              -90,
+              42
+            ],
+            [
+              -95,
+              37
+            ],
+            [
+              -101,
+              40
+            ],
+            [
+              -100,
+              49
+            ]
+          ]
+        ]
+      },
+      "description": "北美曾经广布的高草草原，如今仅存少量碎片，以草高过人著称。",
+      "imageQuery": "北美高草草原"
+    },
+    {
+      "id": "G18",
+      "name": "南非卡鲁草原",
+      "nameEn": "Karoo",
+      "type": "半干旱草原",
+      "location": "南非",
+      "areaKm2": 400000,
+      "climate": "半干旱气候，降水稀少",
+      "labelLat": -31.0,
+      "labelLon": 22.0,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              19,
+              -29
+            ],
+            [
+              25,
+              -29
+            ],
+            [
+              26,
+              -34
+            ],
+            [
+              21,
+              -35
+            ],
+            [
+              17,
+              -32
+            ],
+            [
+              19,
+              -29
+            ]
+          ]
+        ]
+      },
+      "description": "南非中部的半干旱草原与灌丛，多肉植物与耐旱灌木丰富。",
+      "imageQuery": "南非卡鲁草原"
+    }
+  ]
+}

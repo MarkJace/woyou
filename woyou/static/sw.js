@@ -1,5 +1,5 @@
 /* 卧游 PWA service worker：只缓存应用壳，不缓存 API 与瓦片。 */
-const CACHE = "woyou-shell-v23";
+const CACHE = "woyou-shell-v25";
 const ASSETS = [
   "/",
   "/manifest.webmanifest",
@@ -16,6 +16,7 @@ const ASSETS = [
   "/static/js/health.js",
   "/static/js/imagery.js",
   "/static/js/measure.js",
+  "/static/js/areas.js",
   "/static/js/prefetch.js",
   "/static/data/land.geojson",
   "/static/data/cities.json",

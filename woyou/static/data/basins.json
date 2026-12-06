@@ -1,0 +1,1572 @@
+{
+  "title": "世界主要盆地",
+  "source": "编辑整理，参考公开地理资料（2026-12）",
+  "note": "边界为简化示意范围，不是精确的地质、流域或行政界线；面积与海拔为近似值。",
+  "count": 28,
+  "items": [
+    {
+      "id": "B01",
+      "name": "亚马孙盆地",
+      "nameEn": "Amazon Basin",
+      "kind": "river",
+      "type": "河流盆地",
+      "location": "巴西 / 秘鲁 / 哥伦比亚 / 玻利维亚",
+      "areaKm2": 7000000,
+      "elevationM": 100,
+      "rivers": "亚马孙河及其支流",
+      "labelLat": -3.5,
+      "labelLon": -62.0,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -73,
+              -10
+            ],
+            [
+              -70,
+              2
+            ],
+            [
+              -62,
+              5
+            ],
+            [
+              -52,
+              2
+            ],
+            [
+              -48,
+              -4
+            ],
+            [
+              -54,
+              -12
+            ],
+            [
+              -64,
+              -15
+            ],
+            [
+              -72,
+              -13
+            ],
+            [
+              -73,
+              -10
+            ]
+          ]
+        ]
+      },
+      "description": "世界面积最大的河流盆地，覆盖南美热带雨林的大部分，亚马孙河流量居全球首位。",
+      "imageQuery": "亚马孙盆地"
+    },
+    {
+      "id": "B02",
+      "name": "刚果盆地",
+      "nameEn": "Congo Basin",
+      "kind": "river",
+      "type": "河流盆地",
+      "location": "刚果（金） / 刚果（布） / 中非 / 喀麦隆",
+      "areaKm2": 3700000,
+      "elevationM": 400,
+      "rivers": "刚果河及其支流",
+      "labelLat": -2.0,
+      "labelLon": 22.0,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              12,
+              -5
+            ],
+            [
+              18,
+              -3
+            ],
+            [
+              24,
+              0
+            ],
+            [
+              29,
+              -2
+            ],
+            [
+              30,
+              -8
+            ],
+            [
+              26,
+              -13
+            ],
+            [
+              18,
+              -13
+            ],
+            [
+              13,
+              -9
+            ],
+            [
+              12,
+              -5
+            ]
+          ]
+        ]
+      },
+      "description": "非洲中部的热带雨林盆地，刚果河及其支流形成巨大的水系网络。",
+      "imageQuery": "刚果盆地"
+    },
+    {
+      "id": "B03",
+      "name": "尼罗河流域",
+      "nameEn": "Nile Basin",
+      "kind": "river",
+      "type": "河流盆地",
+      "location": "埃及 / 苏丹 / 南苏丹 / 埃塞俄比亚 / 乌干达",
+      "areaKm2": 3400000,
+      "elevationM": 500,
+      "rivers": "白尼罗河、青尼罗河",
+      "labelLat": 15.0,
+      "labelLon": 30.0,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              24,
+              32
+            ],
+            [
+              31,
+              32
+            ],
+            [
+              35,
+              26
+            ],
+            [
+              36,
+              18
+            ],
+            [
+              34,
+              8
+            ],
+            [
+              31,
+              2
+            ],
+            [
+              28,
+              5
+            ],
+            [
+              26,
+              14
+            ],
+            [
+              23,
+              22
+            ],
+            [
+              24,
+              32
+            ]
+          ]
+        ]
+      },
+      "description": "尼罗河纵贯东北非，流域跨越雨林、草原与沙漠，是沿岸农业与城市的水源。",
+      "imageQuery": "尼罗河流域"
+    },
+    {
+      "id": "B04",
+      "name": "密西西比河流域",
+      "nameEn": "Mississippi Basin",
+      "kind": "river",
+      "type": "河流盆地",
+      "location": "美国 / 加拿大",
+      "areaKm2": 3200000,
+      "elevationM": 300,
+      "rivers": "密西西比河、密苏里河、俄亥俄河",
+      "labelLat": 36.0,
+      "labelLon": -92.0,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -104,
+              48
+            ],
+            [
+              -96,
+              49
+            ],
+            [
+              -88,
+              47
+            ],
+            [
+              -80,
+              35
+            ],
+            [
+              -89,
+              29
+            ],
+            [
+              -97,
+              29
+            ],
+            [
+              -102,
+              36
+            ],
+            [
+              -104,
+              48
+            ]
+          ]
+        ]
+      },
+      "description": "北美最大的河流盆地，从落基山一直延伸到墨西哥湾，是重要的农业与航运区。",
+      "imageQuery": "密西西比河流域"
+    },
+    {
+      "id": "B05",
+      "name": "恒河-布拉马普特拉河流域",
+      "nameEn": "Ganges-Brahmaputra Basin",
+      "kind": "river",
+      "type": "河流盆地",
+      "location": "印度 / 孟加拉国 / 尼泊尔 / 不丹 / 中国",
+      "areaKm2": 1700000,
+      "elevationM": 1000,
+      "rivers": "恒河、布拉马普特拉河",
+      "labelLat": 26.0,
+      "labelLon": 88.0,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              73,
+              31
+            ],
+            [
+              80,
+              30
+            ],
+            [
+              88,
+              29
+            ],
+            [
+              95,
+              28
+            ],
+            [
+              97,
+              24
+            ],
+            [
+              92,
+              21
+            ],
+            [
+              86,
+              21
+            ],
+            [
+              81,
+              24
+            ],
+            [
+              76,
+              27
+            ],
+            [
+              73,
+              31
+            ]
+          ]
+        ]
+      },
+      "description": "南亚人口最密集的河流盆地，恒河与布拉马普特拉河在孟加拉湾汇合。",
+      "imageQuery": "恒河-布拉马普特拉河流域"
+    },
+    {
+      "id": "B06",
+      "name": "长江流域",
+      "nameEn": "Yangtze Basin",
+      "kind": "river",
+      "type": "河流盆地",
+      "location": "中国",
+      "areaKm2": 1800000,
+      "elevationM": 1500,
+      "rivers": "长江及其支流",
+      "labelLat": 30.0,
+      "labelLon": 108.0,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              90,
+              34
+            ],
+            [
+              97,
+              34
+            ],
+            [
+              104,
+              32
+            ],
+            [
+              111,
+              32
+            ],
+            [
+              118,
+              31
+            ],
+            [
+              122,
+              30
+            ],
+            [
+              119,
+              26
+            ],
+            [
+              110,
+              27
+            ],
+            [
+              102,
+              28
+            ],
+            [
+              96,
+              29
+            ],
+            [
+              90,
+              31
+            ],
+            [
+              90,
+              34
+            ]
+          ]
+        ]
+      },
+      "description": "中国第一大河长江的流域，横贯西南、华中与华东，沿江城市带密集。",
+      "imageQuery": "长江流域"
+    },
+    {
+      "id": "B07",
+      "name": "黄河流域",
+      "nameEn": "Yellow River Basin",
+      "kind": "river",
+      "type": "河流盆地",
+      "location": "中国",
+      "areaKm2": 752000,
+      "elevationM": 1200,
+      "rivers": "黄河及其支流",
+      "labelLat": 36.0,
+      "labelLon": 108.0,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              96,
+              37
+            ],
+            [
+              103,
+              39
+            ],
+            [
+              111,
+              41
+            ],
+            [
+              119,
+              41
+            ],
+            [
+              122,
+              38
+            ],
+            [
+              118,
+              35
+            ],
+            [
+              111,
+              34
+            ],
+            [
+              104,
+              34
+            ],
+            [
+              99,
+              35
+            ],
+            [
+              96,
+              37
+            ]
+          ]
+        ]
+      },
+      "description": "黄河以高含沙量著称，流域覆盖青藏高原、黄土高原与华北平原。",
+      "imageQuery": "黄河流域"
+    },
+    {
+      "id": "B08",
+      "name": "鄂毕河流域",
+      "nameEn": "Ob Basin",
+      "kind": "river",
+      "type": "河流盆地",
+      "location": "俄罗斯 / 哈萨克斯坦 / 中国 / 蒙古",
+      "areaKm2": 2990000,
+      "elevationM": 200,
+      "rivers": "鄂毕河、额尔齐斯河",
+      "labelLat": 58.0,
+      "labelLon": 75.0,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              60,
+              56
+            ],
+            [
+              70,
+              59
+            ],
+            [
+              80,
+              58
+            ],
+            [
+              88,
+              56
+            ],
+            [
+              91,
+              51
+            ],
+            [
+              83,
+              48
+            ],
+            [
+              73,
+              50
+            ],
+            [
+              63,
+              52
+            ],
+            [
+              60,
+              56
+            ]
+          ]
+        ]
+      },
+      "description": "西西伯利亚平原上的巨大河流盆地，鄂毕河最终注入北冰洋的喀拉海。",
+      "imageQuery": "鄂毕河流域"
+    },
+    {
+      "id": "B09",
+      "name": "叶尼塞河流域",
+      "nameEn": "Yenisei Basin",
+      "kind": "river",
+      "type": "河流盆地",
+      "location": "俄罗斯 / 蒙古",
+      "areaKm2": 2580000,
+      "elevationM": 500,
+      "rivers": "叶尼塞河及其支流",
+      "labelLat": 56.0,
+      "labelLon": 92.0,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              82,
+              56
+            ],
+            [
+              92,
+              58
+            ],
+            [
+              101,
+              57
+            ],
+            [
+              106,
+              52
+            ],
+            [
+              98,
+              48
+            ],
+            [
+              89,
+              49
+            ],
+            [
+              83,
+              52
+            ],
+            [
+              82,
+              56
+            ]
+          ]
+        ]
+      },
+      "description": "叶尼塞河从萨彦岭向北流经西伯利亚，是俄罗斯水量最大的河流之一。",
+      "imageQuery": "叶尼塞河流域"
+    },
+    {
+      "id": "B10",
+      "name": "勒拿河流域",
+      "nameEn": "Lena Basin",
+      "kind": "river",
+      "type": "河流盆地",
+      "location": "俄罗斯",
+      "areaKm2": 2490000,
+      "elevationM": 400,
+      "rivers": "勒拿河及其支流",
+      "labelLat": 65.0,
+      "labelLon": 125.0,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              105,
+              62
+            ],
+            [
+              115,
+              67
+            ],
+            [
+              126,
+              71
+            ],
+            [
+              136,
+              72
+            ],
+            [
+              141,
+              66
+            ],
+            [
+              133,
+              60
+            ],
+            [
+              121,
+              58
+            ],
+            [
+              110,
+              59
+            ],
+            [
+              105,
+              62
+            ]
+          ]
+        ]
+      },
+      "description": "勒拿河流域大部分位于永久冻土区，春季融雪常形成壮观的冰坝洪水。",
+      "imageQuery": "勒拿河流域"
+    },
+    {
+      "id": "B11",
+      "name": "黑龙江流域",
+      "nameEn": "Amur Basin",
+      "kind": "river",
+      "type": "河流盆地",
+      "location": "中国 / 俄罗斯 / 蒙古",
+      "areaKm2": 1855000,
+      "elevationM": 500,
+      "rivers": "黑龙江（阿穆尔河）及其支流",
+      "labelLat": 49.0,
+      "labelLon": 125.0,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              108,
+              50
+            ],
+            [
+              118,
+              53
+            ],
+            [
+              128,
+              53
+            ],
+            [
+              136,
+              50
+            ],
+            [
+              138,
+              46
+            ],
+            [
+              130,
+              43
+            ],
+            [
+              120,
+              44
+            ],
+            [
+              111,
+              46
+            ],
+            [
+              108,
+              50
+            ]
+          ]
+        ]
+      },
+      "description": "东北亚的国际河流盆地，黑龙江（阿穆尔河）最终注入鄂霍次克海。",
+      "imageQuery": "黑龙江流域"
+    },
+    {
+      "id": "B12",
+      "name": "马更些河流域",
+      "nameEn": "Mackenzie Basin",
+      "kind": "river",
+      "type": "河流盆地",
+      "location": "加拿大",
+      "areaKm2": 1790000,
+      "elevationM": 300,
+      "rivers": "马更些河、奴河、皮斯河",
+      "labelLat": 62.0,
+      "labelLon": -122.0,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -137,
+              67
+            ],
+            [
+              -126,
+              69
+            ],
+            [
+              -115,
+              67
+            ],
+            [
+              -108,
+              61
+            ],
+            [
+              -113,
+              56
+            ],
+            [
+              -123,
+              56
+            ],
+            [
+              -131,
+              60
+            ],
+            [
+              -137,
+              63
+            ],
+            [
+              -137,
+              67
+            ]
+          ]
+        ]
+      },
+      "description": "加拿大北部的巨大河流盆地，马更些河注入北冰洋的波弗特海。",
+      "imageQuery": "马更些河流域"
+    },
+    {
+      "id": "B13",
+      "name": "巴拉那-拉普拉塔河流域",
+      "nameEn": "Paraná-La Plata Basin",
+      "kind": "river",
+      "type": "河流盆地",
+      "location": "巴西 / 阿根廷 / 巴拉圭 / 乌拉圭 / 玻利维亚",
+      "areaKm2": 2600000,
+      "elevationM": 400,
+      "rivers": "巴拉那河、巴拉圭河、乌拉圭河",
+      "labelLat": -25.0,
+      "labelLon": -55.0,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -60,
+              -10
+            ],
+            [
+              -50,
+              -12
+            ],
+            [
+              -45,
+              -20
+            ],
+            [
+              -48,
+              -30
+            ],
+            [
+              -56,
+              -35
+            ],
+            [
+              -63,
+              -30
+            ],
+            [
+              -64,
+              -20
+            ],
+            [
+              -60,
+              -10
+            ]
+          ]
+        ]
+      },
+      "description": "南美洲第二大河流盆地，巴拉那河与乌拉圭河在拉普拉塔河口汇入大西洋。",
+      "imageQuery": "巴拉那-拉普拉塔河流域"
+    },
+    {
+      "id": "B14",
+      "name": "尼日尔河流域",
+      "nameEn": "Niger Basin",
+      "kind": "river",
+      "type": "河流盆地",
+      "location": "尼日尔 / 马里 / 尼日利亚 / 几内亚",
+      "areaKm2": 2090000,
+      "elevationM": 300,
+      "rivers": "尼日尔河及其支流",
+      "labelLat": 12.0,
+      "labelLon": 2.0,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -12,
+              16
+            ],
+            [
+              -5,
+              19
+            ],
+            [
+              3,
+              19
+            ],
+            [
+              10,
+              15
+            ],
+            [
+              12,
+              10
+            ],
+            [
+              8,
+              5
+            ],
+            [
+              2,
+              5
+            ],
+            [
+              -5,
+              8
+            ],
+            [
+              -11,
+              12
+            ],
+            [
+              -12,
+              16
+            ]
+          ]
+        ]
+      },
+      "description": "西非最大的河流盆地，尼日尔河呈弧形流经萨赫勒与几内亚湾。",
+      "imageQuery": "尼日尔河流域"
+    },
+    {
+      "id": "B15",
+      "name": "赞比西河流域",
+      "nameEn": "Zambezi Basin",
+      "kind": "river",
+      "type": "河流盆地",
+      "location": "赞比亚 / 安哥拉 / 津巴布韦 / 莫桑比克",
+      "areaKm2": 1390000,
+      "elevationM": 800,
+      "rivers": "赞比西河及其支流",
+      "labelLat": -16.0,
+      "labelLon": 28.0,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              22,
+              -10
+            ],
+            [
+              30,
+              -10
+            ],
+            [
+              36,
+              -14
+            ],
+            [
+              36,
+              -20
+            ],
+            [
+              30,
+              -23
+            ],
+            [
+              24,
+              -20
+            ],
+            [
+              20,
+              -15
+            ],
+            [
+              22,
+              -10
+            ]
+          ]
+        ]
+      },
+      "description": "南部非洲的重要河流盆地，维多利亚瀑布与卡里巴湖位于流域内。",
+      "imageQuery": "赞比西河流域"
+    },
+    {
+      "id": "B16",
+      "name": "印度河流域",
+      "nameEn": "Indus Basin",
+      "kind": "river",
+      "type": "河流盆地",
+      "location": "巴基斯坦 / 印度 / 中国 / 阿富汗",
+      "areaKm2": 1165000,
+      "elevationM": 1500,
+      "rivers": "印度河及其支流",
+      "labelLat": 30.0,
+      "labelLon": 72.0,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              66,
+              36
+            ],
+            [
+              74,
+              37
+            ],
+            [
+              80,
+              34
+            ],
+            [
+              82,
+              30
+            ],
+            [
+              78,
+              26
+            ],
+            [
+              72,
+              24
+            ],
+            [
+              68,
+              27
+            ],
+            [
+              65,
+              32
+            ],
+            [
+              66,
+              36
+            ]
+          ]
+        ]
+      },
+      "description": "南亚西北部的河流盆地，印度河依赖高山冰雪融水，最终注入阿拉伯海。",
+      "imageQuery": "印度河流域"
+    },
+    {
+      "id": "B17",
+      "name": "多瑙河流域",
+      "nameEn": "Danube Basin",
+      "kind": "river",
+      "type": "河流盆地",
+      "location": "德国 / 奥地利 / 匈牙利 / 罗马尼亚 / 保加利亚 / 乌克兰",
+      "areaKm2": 801000,
+      "elevationM": 300,
+      "rivers": "多瑙河及其支流",
+      "labelLat": 45.0,
+      "labelLon": 20.0,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              8,
+              49
+            ],
+            [
+              14,
+              50
+            ],
+            [
+              22,
+              49
+            ],
+            [
+              29,
+              46
+            ],
+            [
+              30,
+              43
+            ],
+            [
+              25,
+              42
+            ],
+            [
+              18,
+              43
+            ],
+            [
+              12,
+              45
+            ],
+            [
+              8,
+              49
+            ]
+          ]
+        ]
+      },
+      "description": "欧洲流经国家最多的河流盆地，多瑙河最终注入黑海。",
+      "imageQuery": "多瑙河流域"
+    },
+    {
+      "id": "B18",
+      "name": "伏尔加河流域",
+      "nameEn": "Volga Basin",
+      "kind": "river",
+      "type": "河流盆地",
+      "location": "俄罗斯",
+      "areaKm2": 1380000,
+      "elevationM": 100,
+      "rivers": "伏尔加河及其支流",
+      "labelLat": 52.0,
+      "labelLon": 44.0,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              32,
+              60
+            ],
+            [
+              40,
+              61
+            ],
+            [
+              48,
+              58
+            ],
+            [
+              50,
+              52
+            ],
+            [
+              47,
+              46
+            ],
+            [
+              42,
+              45
+            ],
+            [
+              36,
+              48
+            ],
+            [
+              32,
+              54
+            ],
+            [
+              32,
+              60
+            ]
+          ]
+        ]
+      },
+      "description": "欧洲最长的河流盆地，伏尔加河注入里海，沿岸是俄罗斯重要农业与工业区。",
+      "imageQuery": "伏尔加河流域"
+    },
+    {
+      "id": "B19",
+      "name": "墨累-达令河流域",
+      "nameEn": "Murray-Darling Basin",
+      "kind": "river",
+      "type": "河流盆地",
+      "location": "澳大利亚",
+      "areaKm2": 1060000,
+      "elevationM": 200,
+      "rivers": "墨累河、达令河",
+      "labelLat": -30.0,
+      "labelLon": 144.0,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              138,
+              -20
+            ],
+            [
+              148,
+              -22
+            ],
+            [
+              153,
+              -28
+            ],
+            [
+              150,
+              -36
+            ],
+            [
+              141,
+              -37
+            ],
+            [
+              136,
+              -32
+            ],
+            [
+              136,
+              -24
+            ],
+            [
+              138,
+              -20
+            ]
+          ]
+        ]
+      },
+      "description": "澳大利亚最大的河流盆地，支撑东南部农业，干旱与灌溉用水矛盾突出。",
+      "imageQuery": "墨累-达令河流域"
+    },
+    {
+      "id": "B20",
+      "name": "塔里木盆地",
+      "nameEn": "Tarim Basin",
+      "kind": "structural",
+      "type": "构造盆地",
+      "location": "中国 · 新疆",
+      "areaKm2": 1020000,
+      "elevationM": 1000,
+      "rivers": "塔里木河",
+      "labelLat": 39.0,
+      "labelLon": 82.0,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              73,
+              42
+            ],
+            [
+              79,
+              43
+            ],
+            [
+              86,
+              42
+            ],
+            [
+              90,
+              39
+            ],
+            [
+              88,
+              36
+            ],
+            [
+              81,
+              35
+            ],
+            [
+              75,
+              37
+            ],
+            [
+              72,
+              39
+            ],
+            [
+              73,
+              42
+            ]
+          ]
+        ]
+      },
+      "description": "中国最大的内陆盆地，被天山、昆仑山与帕米尔高原环绕，中心是塔克拉玛干沙漠。",
+      "imageQuery": "塔里木盆地"
+    },
+    {
+      "id": "B21",
+      "name": "柴达木盆地",
+      "nameEn": "Qaidam Basin",
+      "kind": "structural",
+      "type": "构造盆地",
+      "location": "中国 · 青海",
+      "areaKm2": 250000,
+      "elevationM": 3000,
+      "rivers": "柴达木河等内流河",
+      "labelLat": 36.0,
+      "labelLon": 94.0,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              90,
+              39
+            ],
+            [
+              96,
+              39
+            ],
+            [
+              99,
+              37
+            ],
+            [
+              98,
+              34
+            ],
+            [
+              93,
+              33
+            ],
+            [
+              89,
+              35
+            ],
+            [
+              90,
+              39
+            ]
+          ]
+        ]
+      },
+      "description": "青藏高原上的高海拔内陆盆地，以盐湖、石油与天然气资源著称。",
+      "imageQuery": "柴达木盆地"
+    },
+    {
+      "id": "B22",
+      "name": "四川盆地",
+      "nameEn": "Sichuan Basin",
+      "kind": "structural",
+      "type": "构造盆地",
+      "location": "中国 · 四川 / 重庆",
+      "areaKm2": 260000,
+      "elevationM": 500,
+      "rivers": "长江及其支流",
+      "labelLat": 30.0,
+      "labelLon": 105.0,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              102,
+              33
+            ],
+            [
+              107,
+              33
+            ],
+            [
+              109,
+              30
+            ],
+            [
+              107,
+              27
+            ],
+            [
+              103,
+              27
+            ],
+            [
+              101,
+              29
+            ],
+            [
+              102,
+              33
+            ]
+          ]
+        ]
+      },
+      "description": "中国西南的红色盆地，气候湿润、人口密集，成都平原位于盆地西部。",
+      "imageQuery": "四川盆地"
+    },
+    {
+      "id": "B23",
+      "name": "准噶尔盆地",
+      "nameEn": "Junggar Basin",
+      "kind": "structural",
+      "type": "构造盆地",
+      "location": "中国 · 新疆",
+      "areaKm2": 380000,
+      "elevationM": 500,
+      "rivers": "玛纳斯河、额尔齐斯河等",
+      "labelLat": 44.0,
+      "labelLon": 86.0,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              80,
+              47
+            ],
+            [
+              86,
+              48
+            ],
+            [
+              91,
+              46
+            ],
+            [
+              92,
+              43
+            ],
+            [
+              87,
+              41
+            ],
+            [
+              82,
+              43
+            ],
+            [
+              80,
+              47
+            ]
+          ]
+        ]
+      },
+      "description": "天山与阿尔泰山之间的内陆盆地，古尔班通古特沙漠占据盆地中部。",
+      "imageQuery": "准噶尔盆地"
+    },
+    {
+      "id": "B24",
+      "name": "大自流盆地",
+      "nameEn": "Great Artesian Basin",
+      "kind": "sedimentary",
+      "type": "沉积盆地",
+      "location": "澳大利亚 · 昆士兰 / 新南威尔士 / 南澳",
+      "areaKm2": 1700000,
+      "elevationM": 200,
+      "rivers": "自流井与地下水系",
+      "labelLat": -27.0,
+      "labelLon": 144.0,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              138,
+              -23
+            ],
+            [
+              146,
+              -20
+            ],
+            [
+              151,
+              -25
+            ],
+            [
+              149,
+              -31
+            ],
+            [
+              142,
+              -30
+            ],
+            [
+              137,
+              -27
+            ],
+            [
+              138,
+              -23
+            ]
+          ]
+        ]
+      },
+      "description": "世界上最大的自流盆地之一，地下水支撑澳大利亚内陆的牧场与城镇。",
+      "imageQuery": "大自流盆地"
+    },
+    {
+      "id": "B25",
+      "name": "巴黎盆地",
+      "nameEn": "Paris Basin",
+      "kind": "sedimentary",
+      "type": "沉积盆地",
+      "location": "法国",
+      "areaKm2": 129000,
+      "elevationM": 100,
+      "rivers": "塞纳河及其支流",
+      "labelLat": 48.0,
+      "labelLon": 3.0,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              0.5,
+              49.5
+            ],
+            [
+              3,
+              50
+            ],
+            [
+              6,
+              49
+            ],
+            [
+              7,
+              47
+            ],
+            [
+              5,
+              45.5
+            ],
+            [
+              2,
+              46
+            ],
+            [
+              0,
+              47.5
+            ],
+            [
+              0.5,
+              49.5
+            ]
+          ]
+        ]
+      },
+      "description": "法国北部的沉积盆地，塞纳河贯穿其间，巴黎位于盆地中心。",
+      "imageQuery": "巴黎盆地"
+    },
+    {
+      "id": "B26",
+      "name": "威利斯顿盆地",
+      "nameEn": "Williston Basin",
+      "kind": "sedimentary",
+      "type": "沉积盆地",
+      "location": "美国 / 加拿大",
+      "areaKm2": 500000,
+      "elevationM": 600,
+      "rivers": "密苏里河及其支流",
+      "labelLat": 46.0,
+      "labelLon": -101.0,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -105,
+              49
+            ],
+            [
+              -99,
+              49
+            ],
+            [
+              -97,
+              46
+            ],
+            [
+              -101,
+              43
+            ],
+            [
+              -105,
+              45
+            ],
+            [
+              -105,
+              49
+            ]
+          ]
+        ]
+      },
+      "description": "北美中部的地质沉积盆地，以页岩油与天然气资源闻名。",
+      "imageQuery": "威利斯顿盆地"
+    },
+    {
+      "id": "B27",
+      "name": "二叠纪盆地",
+      "nameEn": "Permian Basin",
+      "kind": "sedimentary",
+      "type": "沉积盆地",
+      "location": "美国 · 得克萨斯 / 新墨西哥",
+      "areaKm2": 220000,
+      "elevationM": 800,
+      "rivers": "佩科斯河等",
+      "labelLat": 31.0,
+      "labelLon": -102.0,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -105,
+              34
+            ],
+            [
+              -99,
+              34
+            ],
+            [
+              -98,
+              30
+            ],
+            [
+              -103,
+              28
+            ],
+            [
+              -106,
+              31
+            ],
+            [
+              -105,
+              34
+            ]
+          ]
+        ]
+      },
+      "description": "北美重要的油气沉积盆地，二叠纪地层记录了古老的海洋与礁体。",
+      "imageQuery": "二叠纪盆地"
+    },
+    {
+      "id": "B28",
+      "name": "潘诺尼亚盆地",
+      "nameEn": "Pannonian Basin",
+      "kind": "structural",
+      "type": "构造盆地",
+      "location": "匈牙利 / 罗马尼亚 / 塞尔维亚 / 克罗地亚",
+      "areaKm2": 210000,
+      "elevationM": 100,
+      "rivers": "多瑙河、蒂萨河",
+      "labelLat": 46.5,
+      "labelLon": 19.0,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              16,
+              48
+            ],
+            [
+              20,
+              48.5
+            ],
+            [
+              23,
+              47
+            ],
+            [
+              22,
+              45
+            ],
+            [
+              18,
+              45
+            ],
+            [
+              15.5,
+              46.5
+            ],
+            [
+              16,
+              48
+            ]
+          ]
+        ]
+      },
+      "description": "中欧的构造盆地，多瑙河与蒂萨河贯穿其间，匈牙利平原位于盆地中心。",
+      "imageQuery": "潘诺尼亚盆地"
+    }
+  ]
+}
