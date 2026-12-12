@@ -33,7 +33,10 @@ def test_version_has_single_source_and_is_documented() -> None:
     assert "version" not in project, "版本号应只来自 woyou.__version__"
     assert f"v{woyou.__version__}" in (ROOT / "README.md").read_text(encoding="utf-8")
     assert f"[{woyou.__version__}]" in (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
-    assert f"v{woyou.__version__}" in (ROOT / "plan.md").read_text(encoding="utf-8")
+    # plan.md 是本地开发文档，已从仓库取消追踪；存在时仍校验版本同步。
+    plan = ROOT / "plan.md"
+    if plan.exists():
+        assert f"v{woyou.__version__}" in plan.read_text(encoding="utf-8")
     package = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))
     assert package["version"] == woyou.__version__
 

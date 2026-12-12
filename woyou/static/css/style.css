@@ -1540,6 +1540,75 @@ button {
 .modal-body {
   padding: 0 20px 20px;
 }
+.amap-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.amap-settings {
+  display: grid;
+  gap: 8px;
+  padding: 2px 0 4px;
+}
+.amap-settings label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 11px;
+}
+.amap-settings input {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--panel-solid);
+  color: var(--text);
+  font-size: 12px;
+  outline: none;
+}
+.amap-settings input:focus {
+  border-color: var(--accent);
+}
+.amap-modal {
+  width: min(1100px, 100%);
+  max-height: 92vh;
+  overflow: hidden;
+}
+.amap-modal .modal-head {
+  align-items: flex-start;
+  padding-bottom: 12px;
+}
+.amap-body {
+  height: min(72vh, 720px);
+  padding: 0 16px;
+}
+#amap-map {
+  width: 100%;
+  height: 100%;
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--chip);
+}
+.amap-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 18px 16px;
+}
+@media (max-width: 920px) {
+  .amap-body {
+    height: 62vh;
+    padding: 0 10px;
+  }
+  .amap-foot {
+    padding: 8px 12px 14px;
+  }
+}
+
 .setting-row {
   display: flex;
   align-items: center;

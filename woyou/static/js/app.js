@@ -1,13 +1,14 @@
 // 修改前端模块时同步更新这里和下面 import 的 ?v=，避免新旧模块混用。
-import { WoyouMap } from "./map.js?v=0.10.2";
-import { WeatherOverlays } from "./overlays.js?v=0.10.2";
-import { BookmarksPanel } from "./bookmarks.js?v=0.10.2";
-import { CompareView } from "./compare.js?v=0.10.2";
-import { HealthPanel } from "./health.js?v=0.10.2";
-import { MeasureTool } from "./measure.js?v=0.10.2";
-import { YearTimeline } from "./imagery.js?v=0.10.2";
-import { PrefetchScheduler } from "./prefetch.js?v=0.10.2";
-import { AREA_IDS, AREA_LAYERS } from "./areas.js?v=0.10.2";
+import { WoyouMap } from "./map.js?v=1.0.0";
+import { WeatherOverlays } from "./overlays.js?v=1.0.0";
+import { BookmarksPanel } from "./bookmarks.js?v=1.0.0";
+import { CompareView } from "./compare.js?v=1.0.0";
+import { HealthPanel } from "./health.js?v=1.0.0";
+import { MeasureTool } from "./measure.js?v=1.0.0";
+import { YearTimeline } from "./imagery.js?v=1.0.0";
+import { PrefetchScheduler } from "./prefetch.js?v=1.0.0";
+import { AREA_IDS, AREA_LAYERS } from "./areas.js?v=1.0.0";
+import { AmapView } from "./amap.js?v=1.0.0";
 
 const bootAt = performance.now();
 
@@ -28,6 +29,13 @@ const store = {
       localStorage.setItem(`woyou.${key}`, JSON.stringify(value));
     } catch {
       /* 忽略隐私模式下的写入失败 */
+    }
+  },
+  remove(key) {
+    try {
+      localStorage.removeItem(`woyou.${key}`);
+    } catch {
+      /* 忽略隐私模式下的删除失败 */
     }
   },
 };
@@ -113,6 +121,7 @@ const state = {
   mountainsRequest: 0,
   mountainError: "",
   areas: {},
+  amap: null,
   wonderId: null,
   wonderRequestId: 0,
   measure: null,
@@ -251,6 +260,7 @@ async function init() {
     ["labels-btn", "labels"],
     ["weather-inspect-btn", "weather"],
     ["terrain-btn", "terrain"],
+    ["amap-btn", "amap"],
     ["wonders-btn", "wonders"],
     ["nature-btn", "nature"],
     ["measure-btn", "measure"],
@@ -499,6 +509,8 @@ function initExtras() {
       store.set("recordVisits", state.recordVisits);
     });
   }
+
+  initAmapUI();
 
   const prefetchToggle = $("prefetch-toggle");
   if (prefetchToggle) {
@@ -985,6 +997,83 @@ function openArea(id, item) {
     sourceText: layer.sourceText,
     imageQuery: item.imageQuery || item.name,
   });
+}
+
+function initAmapUI() {
+  const keyInput = $("amap-key");
+  const securityInput = $("amap-security");
+  if (!keyInput || !securityInput) return;
+  keyInput.value = store.get("amapKey", "");
+  securityInput.value = store.get("amapSecurity", "");
+  const save = () => {
+    store.set("amapKey", keyInput.value.trim());
+    store.set("amapSecurity", securityInput.value.trim());
+  };
+  keyInput.addEventListener("input", save);
+  securityInput.addEventListener("input", save);
+  state.amap = new AmapView();
+  $("amap-open").addEventListener("click", () => void openAmap3D());
+  $("amap-btn").addEventListener("click", () => void openAmap3D());
+  $("amap-clear").addEventListener("click", clearAmapCredentials);
+  $("amap-close").addEventListener("click", closeAmap3D);
+  $("amap-sync").addEventListener("click", syncAmap3D);
+}
+
+function clearAmapCredentials() {
+  store.remove("amapKey");
+  store.remove("amapSecurity");
+  $("amap-key").value = "";
+  $("amap-security").value = "";
+  closeAmap3D();
+  toast("已清除本机保存的高德 Key 与安全密钥；如更换 Key 请刷新页面");
+}
+
+async function openAmap3D() {
+  const key = $("amap-key").value.trim();
+  const security = $("amap-security").value.trim();
+  if (!key) {
+    toast("请先填写高德 Web 端（JS API）Key");
+    $("amap-key").focus();
+    return;
+  }
+  if (!security) {
+    toast("请填写高德安全密钥 securityJsCode");
+    $("amap-security").focus();
+    return;
+  }
+  store.set("amapKey", key);
+  store.set("amapSecurity", security);
+  closeSettings();
+  $("amap-status").textContent = "正在打开高德 3D…";
+  $("amap-modal").classList.remove("hidden");
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  try {
+    await state.amap.open({
+      container: $("amap-map"),
+      key,
+      securityCode: security,
+      center: state.map.getCenter(),
+      zoom: state.map.getZoom(),
+      theme: state.theme,
+    });
+  } catch (error) {
+    $("amap-status").textContent = `加载失败：${error.message}`;
+    toast(`高德 3D 加载失败：${error.message}`);
+  }
+}
+
+function closeAmap3D() {
+  state.amap?.close();
+  $("amap-modal")?.classList.add("hidden");
+}
+
+function syncAmap3D() {
+  if (!state.amap?.map) {
+    toast("请先打开高德 3D");
+    return;
+  }
+  state.amap.setCenter(state.map.getCenter());
+  toast("已同步主地图中心");
 }
 
 function initNatureUI() {
@@ -1964,6 +2053,7 @@ function toolIcon(id) {
     bookmarks:
       '<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1L3.2 9.5l6.1-.9Z"/>',
     terrain: '<path d="m3 20 6-11 4 7 3-5 5 9Z"/><path d="M14 9h.01"/>',
+    amap: '<path d="m12 3 8 4.5v9L12 21l-8-4.5v-9Z"/><path d="M12 3v18M4 7.5l8 4.5 8-4.5"/>',
     river:
       '<path d="M3 7c3 0 3 2 6 2s3-2 6-2 3 2 6 2M3 13c3 0 3 2 6 2s3-2 6-2 3 2 6 2M3 19c3 0 3 2 6 2s3-2 6-2 3 2 6 2"/>',
     nature:
@@ -3034,6 +3124,7 @@ function applyTheme(theme) {
   const select = $("theme-select");
   if (select) select.value = theme;
   store.set("theme", theme);
+  state.amap?.setTheme(theme);
 }
 
 function syncUnitButtons() {
@@ -3545,6 +3636,7 @@ function bindStaticUI() {
     } else if (event.key === "Escape") {
       hideSearch();
       closeSettings();
+      closeAmap3D();
       closeStreetview();
       hideWeather();
       hideWonder();

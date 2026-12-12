@@ -194,6 +194,15 @@
       <button
         type="button"
         class="layer-tool"
+        id="amap-btn"
+        aria-label="高德地图 3D"
+        aria-haspopup="dialog"
+        aria-controls="amap-modal"
+        data-tooltip="高德 3D · 需在设置中填写 Web 端 Key"
+      ></button>
+      <button
+        type="button"
+        class="layer-tool"
         id="bookmarks-btn"
         aria-label="收藏与足迹"
         aria-pressed="false"
@@ -910,6 +919,37 @@
           </div>
           <div class="setting-block">
             <div class="setting-row">
+              <div>
+                <strong>高德地图 3D</strong>
+                <span>需要 Web 端（JS API）Key 和安全密钥，仅保存在本机浏览器</span>
+              </div>
+              <div class="amap-actions">
+                <button class="ghost-btn" id="amap-open" type="button">打开 3D</button>
+                <button class="ghost-btn tiny danger" id="amap-clear" type="button">
+                  清除 Key
+                </button>
+              </div>
+            </div>
+            <div class="amap-settings">
+              <label
+                >Key <input id="amap-key" autocomplete="off" placeholder="Web 端（JS API）Key"
+              /></label>
+              <label
+                >安全密钥
+                <input
+                  id="amap-security"
+                  type="password"
+                  autocomplete="off"
+                  placeholder="securityJsCode"
+              /></label>
+            </div>
+            <p class="hint">
+              Key 只存 localStorage，不写入仓库。地图空白时检查 Key 类型、securityJsCode
+              与域名白名单。
+            </p>
+          </div>
+          <div class="setting-block">
+            <div class="setting-row">
               <div><strong>本地缓存</strong><span id="cache-info">正在读取…</span></div>
               <button class="ghost-btn" id="cache-refresh" type="button">刷新</button>
             </div>
@@ -930,6 +970,25 @@
             <span>版本 <span id="about-version">{{ version }}</span> · 本地运行 · 无需代理</span>
             <span>影像与天气数据版权归各来源所有，仅供个人观察学习。</span>
           </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-backdrop hidden" id="amap-modal">
+      <div class="modal amap-modal" role="dialog" aria-modal="true" aria-labelledby="amap-title">
+        <div class="modal-head">
+          <div>
+            <h2 id="amap-title">高德地图 3D</h2>
+            <span class="hint" id="amap-status">—</span>
+          </div>
+          <button class="icon-btn small" id="amap-close" type="button" aria-label="关闭高德 3D">
+            ✕
+          </button>
+        </div>
+        <div class="amap-body"><div id="amap-map"></div></div>
+        <div class="amap-foot">
+          <span class="hint">独立视图 · GCJ-02 坐标 · 不影响主地图图层</span>
+          <button class="ghost-btn" id="amap-sync" type="button">同步主地图中心</button>
         </div>
       </div>
     </div>

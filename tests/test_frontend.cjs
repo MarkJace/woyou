@@ -163,6 +163,38 @@ win.maplibregl = {
   NavigationControl: class {},
   ScaleControl: class {},
 };
+
+class MockAmapMap {
+  constructor(container, options) {
+    this.container = container;
+    this.options = options;
+    this.center = options.center;
+    win.amapOptions = options;
+    win.amapMap = this;
+  }
+  addControl() {}
+  setCenter(center) {
+    this.center = center;
+  }
+  setMapStyle(style) {
+    this.style = style;
+  }
+  destroy() {
+    this.destroyed = true;
+  }
+}
+win.AMap = {
+  Map: MockAmapMap,
+  Marker: class {
+    setMap() {}
+    setPosition() {}
+  },
+  ToolBar: class {},
+  Scale: class {},
+  ControlBar: class {},
+  MapType: class {},
+  plugin: (names, callback) => callback(),
+};
 const weather = {
   location: { timezone: "Asia/Shanghai" },
   units: { temperature: "°C", wind: "km/h", precipitation: "mm" },
@@ -1554,6 +1586,71 @@ const hidden = () => win.document.getElementById("weather-card").classList.conta
   await flush();
   assert.equal(state.prefetch.enabled, true);
 
+  // ---- 高德 3D ----
+  const amapModule = await load(path.join(root, "woyou/static/js/amap.js"));
+  const { wgs84ToGcj02 } = amapModule.namespace;
+  const [gcjLng, gcjLat] = wgs84ToGcj02(116.3974, 39.9093);
+  assert.ok(Math.abs(gcjLng - 116.4044) < 0.002);
+  assert.ok(Math.abs(gcjLat - 39.9109) < 0.002);
+  assert.equal(wgs84ToGcj02(-74, 40.7).join(","), "-74,40.7");
+
+  const amapKey = win.document.getElementById("amap-key");
+  const amapSecurity = win.document.getElementById("amap-security");
+  assert.ok(amapKey && amapSecurity, "AMap credential inputs exist");
+  amapKey.value = "";
+  amapSecurity.value = "";
+  await click("#amap-open");
+  await flush();
+  assert.ok(win.document.getElementById("toast").textContent.includes("Key"));
+  assert.ok(win.document.getElementById("amap-modal").classList.contains("hidden"));
+
+  amapKey.value = "test-web-js-key";
+  amapKey.dispatchEvent(new win.Event("input", { bubbles: true }));
+  amapSecurity.value = "test-security-code";
+  amapSecurity.dispatchEvent(new win.Event("input", { bubbles: true }));
+  assert.equal(win.localStorage.getItem("woyou.amapKey"), '"test-web-js-key"');
+  assert.equal(win.localStorage.getItem("woyou.amapSecurity"), '"test-security-code"');
+  await click("#amap-open");
+  await wait(30);
+  assert.ok(!win.document.getElementById("amap-modal").classList.contains("hidden"));
+  assert.equal(win.amapOptions.viewMode, "3D");
+  assert.ok(Array.isArray(win.amapOptions.center) && win.amapOptions.center.length === 2);
+  assert.equal(win.localStorage.getItem("woyou.amapKey"), '"test-web-js-key"');
+  assert.ok(win.document.getElementById("amap-status").textContent.includes("3D"));
+
+  state.map.jumpTo(35, 139, 8);
+  await click("#amap-sync");
+  await flush();
+  assert.ok(Math.abs(win.amapMap.center[0] - 139) < 0.2);
+  assert.notEqual(win.amapMap.center[0], win.amapOptions.center[0]);
+  await click("#amap-close");
+  assert.ok(win.document.getElementById("amap-modal").classList.contains("hidden"));
+  assert.equal(win.amapMap.destroyed, true);
+
+  // 左侧工具栏独立入口，排在“地形”之后。
+  const amapButton = win.document.getElementById("amap-btn");
+  assert.ok(amapButton, "AMap toolbar button exists");
+  assert.equal(
+    win.document.getElementById("terrain-btn").nextElementSibling.id,
+    "amap-btn",
+    "AMap button follows terrain button"
+  );
+  await click("#amap-btn");
+  await wait(30);
+  assert.ok(!win.document.getElementById("amap-modal").classList.contains("hidden"));
+  await click("#amap-close");
+
+  // 清除已保存的 Key，并确认 localStorage 与输入框都清空。
+  await click("#settings-btn");
+  await click("#amap-clear");
+  await flush();
+  assert.equal(win.localStorage.getItem("woyou.amapKey"), null);
+  assert.equal(win.localStorage.getItem("woyou.amapSecurity"), null);
+  assert.equal(win.document.getElementById("amap-key").value, "");
+  assert.equal(win.document.getElementById("amap-security").value, "");
+  assert.ok(win.document.getElementById("toast").textContent.includes("清除"));
+  await click("#settings-close");
+
   // ---- 坐标格式 ----
   state.coordFormat = "dms";
   assert.ok(formatCoords(31.2304, 121.4737).includes("31°13′"));
@@ -1611,7 +1708,7 @@ const hidden = () => win.document.getElementById("weather-card").classList.conta
   assert.notDeepEqual(state.map.map.center, beforeRandom);
 
   console.log(
-    "Frontend interactions passed: layers/weather/radar, nature panel with rivers/volcanoes/lakes/mountains/basins/deserts/rainforests/grasslands/permafrost, detail cards, place panel/city, share link, bookmarks search/bulk, viewport prefetch, annual timeline, compare, cache, measure, terrain, export, random teleport, world wonders."
+    "Frontend interactions passed: layers/weather/radar, nature panel with rivers/volcanoes/lakes/mountains/basins/deserts/rainforests/grasslands/permafrost, AMap 3D settings/lifecycle/coordinate conversion/toolbar/clear, detail cards, place panel/city, share link, bookmarks search/bulk, viewport prefetch, annual timeline, compare, cache, measure, terrain, export, random teleport, world wonders."
   );
   dom.window.close();
 })().catch((error) => {

@@ -118,3 +118,7 @@ desktop.ini
 test-results/
 playwright-report/
 blob-report/
+
+# ---- 本地开发文档（不随仓库分发） ---------------------------------------
+/plan.md
+/document.md

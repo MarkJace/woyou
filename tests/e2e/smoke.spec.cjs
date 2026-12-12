@@ -89,6 +89,7 @@ test("home shell, layer panel and settings render", async ({ page }, testInfo) =
   await expect(page.locator("#random-btn")).toBeVisible();
   await expect(page.locator("#wonders-btn")).toBeVisible();
   await expect(page.locator("#nature-btn")).toBeVisible();
+  await expect(page.locator("#amap-btn")).toBeVisible();
   await expect(page.locator("#random-mode-quick")).toBeVisible();
   await page.selectOption("#random-mode-quick", "city");
   await expect(page.locator("#random-mode")).toHaveValue("city");
@@ -129,6 +130,9 @@ test("home shell, layer panel and settings render", async ({ page }, testInfo) =
 
   await page.click("#settings-btn");
   await expect(page.locator("#settings-modal")).toBeVisible();
+  await expect(page.locator("#amap-key")).toBeVisible();
+  await expect(page.locator("#amap-open")).toBeVisible();
+  await expect(page.locator("#amap-clear")).toBeVisible();
   await page.click("#settings-close");
 
   const screenshot = await page.screenshot({ fullPage: false });
