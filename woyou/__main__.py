@@ -266,7 +266,17 @@ def _announce_reload(url: str, no_browser: bool) -> None:
     _banner(url)
 
 
+def _configure_stdio() -> None:
+    """Windows 控制台可能不是 UTF-8；避免中文帮助/版本输出直接崩溃。"""
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(encoding="utf-8", errors="replace")
+        except (AttributeError, ValueError, OSError):
+            pass
+
+
 def main(argv: list[str] | None = None) -> int:
+    _configure_stdio()
     parser = argparse.ArgumentParser(
         prog="woyou",
         description="卧游 Woyou — 本地个人地理探索台",

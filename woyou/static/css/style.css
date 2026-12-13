@@ -1572,40 +1572,102 @@ button {
 .amap-settings input:focus {
   border-color: var(--accent);
 }
-.amap-modal {
-  width: min(1100px, 100%);
-  max-height: 92vh;
+body.amap-mode {
   overflow: hidden;
 }
-.amap-modal .modal-head {
-  align-items: flex-start;
-  padding-bottom: 12px;
-}
-.amap-body {
-  height: min(72vh, 720px);
-  padding: 0 16px;
+.amap-view {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  overflow: hidden;
+  background: #0b0f14;
 }
 #amap-map {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
-  border-radius: 14px;
-  overflow: hidden;
-  background: var(--chip);
+  background: #0b0f14;
 }
-.amap-foot {
+.amap-overlay {
+  position: absolute;
+  top: max(14px, env(safe-area-inset-top));
+  left: 16px;
+  right: 16px;
+  z-index: 2;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
-  padding: 10px 18px 16px;
+  pointer-events: none;
 }
-@media (max-width: 920px) {
-  .amap-body {
-    height: 62vh;
-    padding: 0 10px;
+.amap-title,
+.amap-toolbar {
+  pointer-events: auto;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 14px;
+  background: rgba(15, 23, 42, 0.84);
+  color: #fff;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.28);
+  backdrop-filter: blur(12px);
+}
+.amap-title {
+  padding: 11px 14px;
+  max-width: min(460px, calc(100vw - 32px));
+}
+.amap-title h2 {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.2;
+}
+.amap-title span {
+  display: block;
+  margin-top: 3px;
+  color: rgba(255, 255, 255, 0.68);
+  font-size: 11px;
+  line-height: 1.4;
+}
+.amap-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px;
+}
+.amap-toolbar .ghost-btn {
+  border-color: transparent;
+  background: transparent;
+  color: #fff;
+  white-space: nowrap;
+}
+.amap-toolbar .ghost-btn:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+.amap-credit {
+  position: absolute;
+  left: 50%;
+  bottom: max(10px, env(safe-area-inset-bottom));
+  z-index: 2;
+  transform: translateX(-50%);
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.72);
+  color: rgba(255, 255, 255, 0.66);
+  font-size: 10px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+@media (max-width: 720px) {
+  .amap-overlay {
+    flex-direction: column;
+    align-items: stretch;
   }
-  .amap-foot {
-    padding: 8px 12px 14px;
+  .amap-toolbar {
+    align-self: flex-end;
+  }
+  .amap-credit {
+    max-width: calc(100vw - 32px);
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 }
 

@@ -196,8 +196,7 @@
         class="layer-tool"
         id="amap-btn"
         aria-label="高德地图 3D"
-        aria-haspopup="dialog"
-        aria-controls="amap-modal"
+        aria-controls="amap-view"
         data-tooltip="高德 3D · 需在设置中填写 Web 端 Key"
       ></button>
       <button
@@ -974,24 +973,20 @@
       </div>
     </div>
 
-    <div class="modal-backdrop hidden" id="amap-modal">
-      <div class="modal amap-modal" role="dialog" aria-modal="true" aria-labelledby="amap-title">
-        <div class="modal-head">
-          <div>
-            <h2 id="amap-title">高德地图 3D</h2>
-            <span class="hint" id="amap-status">—</span>
-          </div>
-          <button class="icon-btn small" id="amap-close" type="button" aria-label="关闭高德 3D">
-            ✕
-          </button>
+    <section class="amap-view hidden" id="amap-view" aria-label="高德地图 3D 全屏视图">
+      <div id="amap-map"></div>
+      <div class="amap-overlay">
+        <div class="amap-title">
+          <h2 id="amap-title">高德地图 3D</h2>
+          <span id="amap-status">—</span>
         </div>
-        <div class="amap-body"><div id="amap-map"></div></div>
-        <div class="amap-foot">
-          <span class="hint">独立视图 · GCJ-02 坐标 · 不影响主地图图层</span>
+        <div class="amap-toolbar">
           <button class="ghost-btn" id="amap-sync" type="button">同步主地图中心</button>
+          <button class="ghost-btn" id="amap-close" type="button">← 返回主地图</button>
         </div>
       </div>
-    </div>
+      <div class="amap-credit">高德地图 · GCJ-02 · 独立全屏视图，不叠加卧游图层</div>
+    </section>
 
     <div class="streetview-modal hidden" id="streetview-modal">
       <div class="streetview-box">

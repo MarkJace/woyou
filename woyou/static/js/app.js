@@ -1045,7 +1045,8 @@ async function openAmap3D() {
   store.set("amapSecurity", security);
   closeSettings();
   $("amap-status").textContent = "正在打开高德 3D…";
-  $("amap-modal").classList.remove("hidden");
+  $("amap-view").classList.remove("hidden");
+  document.body.classList.add("amap-mode");
   await new Promise((resolve) => setTimeout(resolve, 0));
   try {
     await state.amap.open({
@@ -1064,7 +1065,8 @@ async function openAmap3D() {
 
 function closeAmap3D() {
   state.amap?.close();
-  $("amap-modal")?.classList.add("hidden");
+  $("amap-view")?.classList.add("hidden");
+  document.body.classList.remove("amap-mode");
 }
 
 function syncAmap3D() {

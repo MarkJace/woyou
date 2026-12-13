@@ -1602,7 +1602,7 @@ const hidden = () => win.document.getElementById("weather-card").classList.conta
   await click("#amap-open");
   await flush();
   assert.ok(win.document.getElementById("toast").textContent.includes("Key"));
-  assert.ok(win.document.getElementById("amap-modal").classList.contains("hidden"));
+  assert.ok(win.document.getElementById("amap-view").classList.contains("hidden"));
 
   amapKey.value = "test-web-js-key";
   amapKey.dispatchEvent(new win.Event("input", { bubbles: true }));
@@ -1612,7 +1612,8 @@ const hidden = () => win.document.getElementById("weather-card").classList.conta
   assert.equal(win.localStorage.getItem("woyou.amapSecurity"), '"test-security-code"');
   await click("#amap-open");
   await wait(30);
-  assert.ok(!win.document.getElementById("amap-modal").classList.contains("hidden"));
+  assert.ok(!win.document.getElementById("amap-view").classList.contains("hidden"));
+  assert.ok(win.document.body.classList.contains("amap-mode"));
   assert.equal(win.amapOptions.viewMode, "3D");
   assert.ok(Array.isArray(win.amapOptions.center) && win.amapOptions.center.length === 2);
   assert.equal(win.localStorage.getItem("woyou.amapKey"), '"test-web-js-key"');
@@ -1624,7 +1625,8 @@ const hidden = () => win.document.getElementById("weather-card").classList.conta
   assert.ok(Math.abs(win.amapMap.center[0] - 139) < 0.2);
   assert.notEqual(win.amapMap.center[0], win.amapOptions.center[0]);
   await click("#amap-close");
-  assert.ok(win.document.getElementById("amap-modal").classList.contains("hidden"));
+  assert.ok(win.document.getElementById("amap-view").classList.contains("hidden"));
+  assert.ok(!win.document.body.classList.contains("amap-mode"));
   assert.equal(win.amapMap.destroyed, true);
 
   // 左侧工具栏独立入口，排在“地形”之后。
@@ -1637,7 +1639,7 @@ const hidden = () => win.document.getElementById("weather-card").classList.conta
   );
   await click("#amap-btn");
   await wait(30);
-  assert.ok(!win.document.getElementById("amap-modal").classList.contains("hidden"));
+  assert.ok(!win.document.getElementById("amap-view").classList.contains("hidden"));
   await click("#amap-close");
 
   // 清除已保存的 Key，并确认 localStorage 与输入框都清空。

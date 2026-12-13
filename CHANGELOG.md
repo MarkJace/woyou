@@ -15,7 +15,8 @@
 - **天气与环境**：天气、24 小时/7 天预报、雷达、气温热力图、风场、空气质量；KartaView 街景与可选 Mapillary。
 - **个人数据**：收藏/足迹、搜索/排序/批量删除、GeoJSON 导入导出、分享链接、城市百科与图片代理。
 - **离线与性能**：缓存统计/预算/清理、数据源健康检查与降级、瓦片单飞、视口预取、MBTiles 导出、PWA 应用壳、静态资产预算。
-- **可选高德 3D**：高德 JS API 2.0 独立视图，支持 3D 楼块、卫星/路网、路况；Key/安全密钥仅存本机浏览器，主地图保持 WGS-84。
+- **可选高德 3D**：高德 JS API 2.0 全屏主视图（非弹窗），支持 3D 楼块、卫星/路网、路况；Key/安全密钥仅存本机浏览器，主地图保持 WGS-84。
+- **便携发行包**：Windows x64 单文件 exe 与便携 zip（PyInstaller，内置 Python，无需安装 Python）；Linux x86_64 tar.gz（内置 Python，无需系统 Python）；wheel 与源码包继续提供。
 - **工程**：75 个 pytest、jsdom 交互回归、3 项 Playwright 冒烟、Python 3.11–3.13 + Node 20/22 CI、wheel 构建与 `twine check`。
 
 ### 版本与发布
@@ -27,7 +28,7 @@
 
 ### 1.0 不包含
 
-- 应用内 PMTiles/MBTiles 导入、Provider entry-point 插件、PyInstaller 单文件分发；
+- 应用内 PMTiles/MBTiles 导入、Provider entry-point 插件；
 - 多用户/公网部署、账号体系、完整 i18n；
 - 这些保留在 1.x 路线图中，不作为 1.0 的发布条件。
 

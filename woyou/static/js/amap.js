@@ -159,19 +159,29 @@ export class AmapView {
         this.close();
         return null;
       }
-      if (window.AMap.ToolBar) this.map.addControl(new window.AMap.ToolBar());
+      if (window.AMap.ToolBar) {
+        this.map.addControl(
+          new window.AMap.ToolBar({ position: { right: "16px", bottom: "210px" } })
+        );
+      }
       if (window.AMap.Scale) this.map.addControl(new window.AMap.Scale());
       if (window.AMap.ControlBar) {
         this.map.addControl(
           new window.AMap.ControlBar({
             showZoomBar: true,
             showControlButton: true,
-            position: { right: "12px", top: "12px" },
+            position: { right: "16px", bottom: "120px" },
           })
         );
       }
       if (window.AMap.MapType) {
-        this.map.addControl(new window.AMap.MapType({ defaultType: 0, showTraffic: true }));
+        this.map.addControl(
+          new window.AMap.MapType({
+            defaultType: 0,
+            showTraffic: true,
+            position: { right: "16px", bottom: "66px" },
+          })
+        );
       }
       if (window.AMap.Marker) {
         this.marker = new window.AMap.Marker({
